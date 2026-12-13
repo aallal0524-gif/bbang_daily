@@ -667,6 +667,7 @@
   .cal-pill-pink { background: #fce7f3; color: #db2777; }
   .cal-pill-orange { background: #ffedd5; color: #c2410c; }
   .cal-pill-purple { background: #f3e8ff; color: #7e22ce; }
+  .cal-pill-lavender { background: #e8eaf6; color: #3949ab; }
   .cal-pill-slate { background: #e2e8f0; color: #334155; }
   .cal-pill-teal { background: #ccfbf1; color: #0f766e; }
   .cal-pill-holiday { background: var(--rose-soft); color: var(--rose); }
@@ -675,6 +676,7 @@
   @media (prefers-color-scheme: dark) {
     .cal-pill-orange { background: rgba(251, 146, 60, 0.2); color: #fdba74; }
     .cal-pill-purple { background: rgba(192, 132, 252, 0.2); color: #d8b4fe; }
+    .cal-pill-lavender { background: rgba(121, 134, 203, 0.22); color: #c5cae9; }
     .cal-pill-slate { background: rgba(148, 163, 184, 0.24); color: #e2e8f0; }
     .cal-pill-teal { background: rgba(45, 212, 191, 0.18); color: #5eead4; }
   }
@@ -757,19 +759,16 @@
           </div>
           <div class="sched-form hidden" id="schedForm">
             <input class="input" id="schedTitleInput" type="text" placeholder="일정 이름 (예: 학부모 상담, 헬스, 보충)" />
-            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
               <input class="input" id="schedTimeInput" type="text" placeholder="시간 (예: 14:00)" />
               <select class="select" id="schedRepeatSelect">
                 <option value="once">이 날만 (일회성)</option>
                 <option value="weekly">매주 반복</option>
               </select>
-              <select class="select" id="schedColorSelect">
-                <option value="">초록 (기본)</option>
-                <option value="orange">주황 (약속·공연)</option>
-                <option value="slate">회색 (학교 시험)</option>
-                <option value="purple">보라 (기념일·기타)</option>
-                <option value="teal">청록 (과외·수업)</option>
-              </select>
+            </div>
+            <div>
+              <input type="hidden" id="schedColorInput" value="" />
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;" id="schedColorPicker"></div>
             </div>
             <div id="schedDowWrap" class="hidden">
               <div style="font-size:11.5px; color:var(--text-sub); font-weight:600;">반복 요일 선택</div>
@@ -1433,11 +1432,13 @@ function renderSchedules() {
     const noteHtml = item.note ? `<div style="font-size:11.5px; color:var(--text-sub); margin-top:2px;">${escapeHtml(item.note)}</div>` : '';
     const editBtn = item.kind === 'multi' ? '' : `<button class="del-btn" data-sedit="${item.kind}:${item.id}" title="수정">✏️</button>`;
     const noCheck = !!(item.noCheck || String(item.title || '').includes('식사'));
+    const colorHex = getSchedColorHex(item);
+    const colorDot = colorHex ? `<span style="width:9px; height:9px; border-radius:50%; background:${colorHex}; flex-shrink:0; display:inline-block;"></span>` : '';
     return `<div class="check-item ${!noCheck && item.done ? 'done' : ''} ${noCheck ? 'no-check' : ''}" data-skind="${item.kind}" data-sid="${item.id}">
       ${noCheck ? `<div style="width:22px; text-align:center; font-size:14px; flex-shrink:0;">•</div>` : `<div class="checkbox">${item.done ? '✓' : ''}</div>`}
       <div style="flex:1; min-width:0;">
         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-          ${timeTag}
+          ${colorDot}${timeTag}
           <span class="check-text" style="flex:initial;">${escapeHtml(item.title)}</span>
           ${badge}
         </div>
@@ -1481,7 +1482,8 @@ function renderSchedules() {
       document.getElementById('schedTimeInput').value = target.time || '';
       document.getElementById('schedNoteInput').value = target.note || '';
       document.getElementById('schedRepeatSelect').value = kind;
-      document.getElementById('schedRepeatSelect').disabled = true;
+      document.getElementById('schedRepeatSelect').disabled = false;
+      setSchedColorPicker(target.color || '');
       document.getElementById('schedDowWrap').classList.toggle('hidden', kind !== 'weekly');
       selectedRepeatDows = kind === 'weekly' && Array.isArray(target.days) ? [...target.days] : [parseDate(selectedDate).getDay()];
       renderDowPicker();
@@ -2175,6 +2177,7 @@ const DEFAULT_CAL_COLORS = {
   class: 'accent',
   soon: 'amber',
   sched: 'green',
+  family: 'lavender',
   todo: 'indigo',
   dl: 'pink',
   holiday: 'rose',
@@ -2189,6 +2192,7 @@ const CAL_COLOR_CSS = {
   rose: 'cal-pill-holiday',
   orange: 'cal-pill-orange',
   purple: 'cal-pill-purple',
+  lavender: 'cal-pill-lavender',
   teal: 'cal-pill-teal',
   slate: 'cal-pill-slate'
 };
@@ -2197,13 +2201,37 @@ const CAL_COLOR_CHOICES = [
   { id: 'pink', hex: '#e67c73', title: '플라밍고' },
   { id: 'orange', hex: '#f4511e', title: '탠저린' },
   { id: 'amber', hex: '#f6bf26', title: '바나나' },
-  { id: 'green', hex: '#0b8043', title: '바질' },
   { id: 'teal', hex: '#33b679', title: '세이지' },
+  { id: 'green', hex: '#0b8043', title: '바질' },
   { id: 'accent', hex: '#039be5', title: '피콕' },
   { id: 'indigo', hex: '#3f51b5', title: '블루베리' },
+  { id: 'lavender', hex: '#7986cb', title: '라벤더' },
   { id: 'purple', hex: '#8e24aa', title: '그레이프' },
   { id: 'slate', hex: '#616161', title: '그래파이트' }
 ];
+function isFamilySched(item) {
+  return /(忌日|기일|생신|생일|가족|제사|명절)/.test(String(item?.title || '') + ' ' + String(item?.note || ''));
+}
+function getSchedColorHex(item) {
+  const cId = item?.color || (isFamilySched(item) ? getCalColors().family : getCalColors().sched);
+  const found = CAL_COLOR_CHOICES.find(x => x.id === cId);
+  return found ? found.hex : '';
+}
+function setSchedColorPicker(colorId) {
+  const inp = document.getElementById('schedColorInput');
+  const box = document.getElementById('schedColorPicker');
+  if (inp) inp.value = colorId || '';
+  if (!box) return;
+  const cur = colorId || '';
+  box.innerHTML = `<button type="button" data-scolor="" title="기본색(자동)" style="padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer; background:${cur === '' ? 'var(--accent-soft)' : 'var(--card)'}; color:${cur === '' ? 'var(--accent)' : 'var(--text-sub)'}; border:1px solid ${cur === '' ? 'var(--accent)' : 'var(--border)'};">기본</button>` +
+    CAL_COLOR_CHOICES.map(ch => {
+      const active = cur === ch.id;
+      return `<button type="button" data-scolor="${ch.id}" title="${ch.title}" aria-label="${ch.title}" style="width:20px; height:20px; border-radius:50%; background:${ch.hex}; border:${active ? '2.5px solid #111827' : '1px solid rgba(0,0,0,0.18)'}; box-shadow:${active ? '0 0 0 2px #fff inset' : 'none'}; cursor:pointer; padding:0;"></button>`;
+    }).join('');
+  box.querySelectorAll('[data-scolor]').forEach(btn => {
+    btn.addEventListener('click', () => setSchedColorPicker(btn.dataset.scolor || ''));
+  });
+}
 function getCalColors() {
   return { ...DEFAULT_CAL_COLORS, ...lsGet('calColors', {}) };
 }
@@ -2219,6 +2247,7 @@ function renderCalColorPanel() {
     ['class', '학원 수업'],
     ['soon', '개강 예정'],
     ['sched', '개인·반복 일정'],
+    ['family', '가족 행사'],
     ['todo', '할 일·인강'],
     ['dl', '마감 알림'],
     ['holiday', '공휴일'],
@@ -2297,7 +2326,7 @@ function renderCalendar() {
       pills.push(`<div class="cal-pill ${up ? calCls('soon') : calCls('class')}">${escapeHtml(shortName)}</div>`);
     });
     scheds.forEach(s => {
-      const cCls = s.color ? (CAL_COLOR_CSS[s.color] || calCls('sched')) : calCls('sched');
+      const cCls = s.color ? (CAL_COLOR_CSS[s.color] || calCls('sched')) : (isFamilySched(s) ? calCls('family') : calCls('sched'));
       pills.push(`<div class="cal-pill ${cCls}">${escapeHtml(s.title)}</div>`);
     });
     if (todos.length) {
@@ -2437,7 +2466,7 @@ function resetSchedForm() {
   document.getElementById('schedNoteInput').value = '';
   document.getElementById('schedRepeatSelect').disabled = false;
   document.getElementById('schedRepeatSelect').value = 'once';
-  document.getElementById('schedColorSelect').value = '';
+  setSchedColorPicker('');
   document.getElementById('schedDowWrap').classList.add('hidden');
   document.getElementById('cancelSchedEditBtn').classList.add('hidden');
   document.getElementById('saveSchedBtn').textContent = '저장';
@@ -2481,16 +2510,27 @@ document.getElementById('saveSchedBtn').addEventListener('click', () => {
   const title = document.getElementById('schedTitleInput').value.trim();
   const time = document.getElementById('schedTimeInput').value.trim();
   const repeat = document.getElementById('schedRepeatSelect').value;
-  const color = document.getElementById('schedColorSelect').value;
+  const color = document.getElementById('schedColorInput')?.value || '';
   const note = document.getElementById('schedNoteInput').value.trim();
   if (!title) return;
   if (editingSched) {
-    if (editingSched.kind === 'weekly') {
+    if (editingSched.kind === 'weekly' && repeat === 'weekly') {
       const days = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(selectedDate).getDay()];
       const list = getWeeklySchedules().map(x => x.id === editingSched.id ? { ...x, title, time, days, note, color } : x);
       saveWeeklySchedules(list);
-    } else {
+    } else if (editingSched.kind === 'once' && repeat === 'once') {
       const list = getOnceSchedules(selectedDate).map(x => x.id === editingSched.id ? { ...x, title, time, note, color } : x);
+      saveOnceSchedules(selectedDate, list);
+    } else if (editingSched.kind === 'once' && repeat === 'weekly') {
+      saveOnceSchedules(selectedDate, getOnceSchedules(selectedDate).filter(x => x.id !== editingSched.id));
+      const days = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(selectedDate).getDay()];
+      const list = getWeeklySchedules();
+      list.push({ id: 'sw_' + Date.now(), title, time, days, note, color });
+      saveWeeklySchedules(list);
+    } else {
+      saveWeeklySchedules(getWeeklySchedules().filter(x => x.id !== editingSched.id));
+      const list = getOnceSchedules(selectedDate);
+      list.push({ id: 'so_' + Date.now(), title, time, note, color, done: false });
       saveOnceSchedules(selectedDate, list);
     }
   } else if (repeat === 'weekly') {
