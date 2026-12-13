@@ -764,6 +764,9 @@
               <select class="select" id="schedRepeatSelect">
                 <option value="once">이 날만 (일회성)</option>
                 <option value="weekly">매주 반복</option>
+                <option value="monthly">매월 반복</option>
+                <option value="yearly">매년 반복</option>
+                <option value="multi">기간 지정</option>
               </select>
             </div>
             <div>
@@ -773,6 +776,13 @@
             <div id="schedDowWrap" class="hidden">
               <div style="font-size:11.5px; color:var(--text-sub); font-weight:600;">반복 요일 선택</div>
               <div class="dow-picker" id="schedDowPicker"></div>
+            </div>
+            <div id="schedRangeWrap" class="hidden">
+              <div style="font-size:11.5px; color:var(--text-sub); font-weight:600; margin-bottom:4px;">기간 지정</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                <input class="input" id="schedStartInput" type="date" />
+                <input class="input" id="schedEndInput" type="date" />
+              </div>
             </div>
             <div style="display:flex; gap:6px;">
               <input class="input" id="schedNoteInput" type="text" placeholder="메모 (선택)" />
@@ -1301,14 +1311,42 @@ function getWeeklySchedules() {
 function saveWeeklySchedules(list) {
   lsSet('sched:weekly', list);
 }
+function getMonthlySchedules() {
+  return lsGet('sched:monthly', []);
+}
+function saveMonthlySchedules(list) {
+  lsSet('sched:monthly', list);
+}
+function getYearlySchedules() {
+  return lsGet('sched:yearly', []);
+}
+function saveYearlySchedules(list) {
+  lsSet('sched:yearly', list);
+}
 function getSchedulesForDate(dateStr) {
   const dow = parseDate(dateStr).getDay();
+  const dom = Number(dateStr.slice(8, 10));
+  const mmdd = dateStr.slice(5, 10);
   const once = getOnceSchedules(dateStr).map(s => ({ ...s, kind: 'once' }));
   const weekly = getWeeklySchedules()
     .filter(s => Array.isArray(s.days) && s.days.includes(dow))
     .map(s => ({
       ...s,
       kind: 'weekly',
+      done: !!lsGet(`schedDone:${dateStr}:${s.id}`, false)
+    }));
+  const monthly = getMonthlySchedules()
+    .filter(s => Number(s.day) === dom)
+    .map(s => ({
+      ...s,
+      kind: 'monthly',
+      done: !!lsGet(`schedDone:${dateStr}:${s.id}`, false)
+    }));
+  const yearly = getYearlySchedules()
+    .filter(s => s.monthDay === mmdd)
+    .map(s => ({
+      ...s,
+      kind: 'yearly',
       done: !!lsGet(`schedDone:${dateStr}:${s.id}`, false)
     }));
   const multi = lsGet('sched:multi', [])
@@ -1318,7 +1356,7 @@ function getSchedulesForDate(dateStr) {
       kind: 'multi',
       done: !!lsGet(`schedDone:${dateStr}:${s.id}`, false)
     }));
-  const merged = [...multi, ...weekly, ...once];
+  const merged = [...multi, ...yearly, ...monthly, ...weekly, ...once];
   merged.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
   return merged;
 }
@@ -1427,10 +1465,14 @@ function renderSchedules() {
   listEl.innerHTML = items.map(item => {
     const badge = item.kind === 'weekly'
       ? `<span class="badge badge-info">🔁 매주</span>`
-      : (item.kind === 'multi' ? `<span class="badge badge-info">${item.startDate.slice(5).replace('-','/')}~${item.endDate.slice(5).replace('-','/')}</span>` : '');
+      : (item.kind === 'monthly'
+        ? `<span class="badge badge-info">🗓️ 매월 ${item.day}일</span>`
+        : (item.kind === 'yearly'
+          ? `<span class="badge badge-info">📅 매년 ${String(item.monthDay || '').replace('-', '/')}</span>`
+          : (item.kind === 'multi' ? `<span class="badge badge-info">${item.startDate.slice(5).replace('-','/')}~${item.endDate.slice(5).replace('-','/')}</span>` : '')));
     const timeTag = item.time ? `<span class="sched-time">${escapeHtml(item.time)}</span>` : '';
     const noteHtml = item.note ? `<div style="font-size:11.5px; color:var(--text-sub); margin-top:2px;">${escapeHtml(item.note)}</div>` : '';
-    const editBtn = item.kind === 'multi' ? '' : `<button class="del-btn" data-sedit="${item.kind}:${item.id}" title="수정">✏️</button>`;
+    const editBtn = `<button class="del-btn" data-sedit="${item.kind}:${item.id}" title="수정">✏️</button>`;
     const noCheck = !!(item.noCheck || String(item.title || '').includes('식사'));
     const colorHex = getSchedColorHex(item);
     const colorDot = colorHex ? `<span style="width:9px; height:9px; border-radius:50%; background:${colorHex}; flex-shrink:0; display:inline-block;"></span>` : '';
@@ -1454,7 +1496,7 @@ function renderSchedules() {
       if (e.target.dataset.sdel !== undefined || e.target.dataset.sedit !== undefined) return;
       const kind = el.dataset.skind;
       const id = el.dataset.sid;
-      if (kind === 'weekly' || kind === 'multi') {
+      if (kind === 'weekly' || kind === 'monthly' || kind === 'yearly' || kind === 'multi') {
         const k = `schedDone:${selectedDate}:${id}`;
         if (lsGet(k, false)) lsDel(k); else lsSet(k, true);
       } else {
@@ -1475,7 +1517,13 @@ function renderSchedules() {
       const [kind, id] = btn.dataset.sedit.split(':');
       const target = kind === 'weekly'
         ? getWeeklySchedules().find(x => x.id === id)
-        : getOnceSchedules(selectedDate).find(x => x.id === id);
+        : (kind === 'monthly'
+          ? getMonthlySchedules().find(x => x.id === id)
+          : (kind === 'yearly'
+            ? getYearlySchedules().find(x => x.id === id)
+            : (kind === 'multi'
+              ? lsGet('sched:multi', []).find(x => x.id === id)
+              : getOnceSchedules(selectedDate).find(x => x.id === id))));
       if (!target) return;
       editingSched = { kind, id };
       document.getElementById('schedTitleInput').value = target.title || '';
@@ -1485,6 +1533,9 @@ function renderSchedules() {
       document.getElementById('schedRepeatSelect').disabled = false;
       setSchedColorPicker(target.color || '');
       document.getElementById('schedDowWrap').classList.toggle('hidden', kind !== 'weekly');
+      document.getElementById('schedRangeWrap').classList.toggle('hidden', kind !== 'multi');
+      document.getElementById('schedStartInput').value = target.startDate || selectedDate;
+      document.getElementById('schedEndInput').value = target.endDate || selectedDate;
       selectedRepeatDows = kind === 'weekly' && Array.isArray(target.days) ? [...target.days] : [parseDate(selectedDate).getDay()];
       renderDowPicker();
       document.getElementById('cancelSchedEditBtn').classList.remove('hidden');
@@ -1500,6 +1551,10 @@ function renderSchedules() {
       const [kind, id] = btn.dataset.sdel.split(':');
       if (kind === 'weekly') {
         saveWeeklySchedules(getWeeklySchedules().filter(x => x.id !== id));
+      } else if (kind === 'monthly') {
+        saveMonthlySchedules(getMonthlySchedules().filter(x => x.id !== id));
+      } else if (kind === 'yearly') {
+        saveYearlySchedules(getYearlySchedules().filter(x => x.id !== id));
       } else if (kind === 'multi') {
         lsSet('sched:multi', lsGet('sched:multi', []).filter(x => x.id !== id));
       } else {
@@ -2468,6 +2523,9 @@ function resetSchedForm() {
   document.getElementById('schedRepeatSelect').value = 'once';
   setSchedColorPicker('');
   document.getElementById('schedDowWrap').classList.add('hidden');
+  document.getElementById('schedRangeWrap').classList.add('hidden');
+  document.getElementById('schedStartInput').value = selectedDate;
+  document.getElementById('schedEndInput').value = selectedDate;
   document.getElementById('cancelSchedEditBtn').classList.add('hidden');
   document.getElementById('saveSchedBtn').textContent = '저장';
   document.getElementById('schedForm').classList.add('hidden');
@@ -2505,6 +2563,11 @@ document.getElementById('toggleSchedFormBtn').addEventListener('click', () => {
 document.getElementById('cancelSchedEditBtn').addEventListener('click', resetSchedForm);
 document.getElementById('schedRepeatSelect').addEventListener('change', e => {
   document.getElementById('schedDowWrap').classList.toggle('hidden', e.target.value !== 'weekly');
+  document.getElementById('schedRangeWrap').classList.toggle('hidden', e.target.value !== 'multi');
+  if (e.target.value === 'multi') {
+    if (!document.getElementById('schedStartInput').value) document.getElementById('schedStartInput').value = selectedDate;
+    if (!document.getElementById('schedEndInput').value) document.getElementById('schedEndInput').value = selectedDate;
+  }
 });
 document.getElementById('saveSchedBtn').addEventListener('click', () => {
   const title = document.getElementById('schedTitleInput').value.trim();
@@ -2514,33 +2577,41 @@ document.getElementById('saveSchedBtn').addEventListener('click', () => {
   const note = document.getElementById('schedNoteInput').value.trim();
   if (!title) return;
   if (editingSched) {
-    if (editingSched.kind === 'weekly' && repeat === 'weekly') {
-      const days = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(selectedDate).getDay()];
-      const list = getWeeklySchedules().map(x => x.id === editingSched.id ? { ...x, title, time, days, note, color } : x);
-      saveWeeklySchedules(list);
-    } else if (editingSched.kind === 'once' && repeat === 'once') {
-      const list = getOnceSchedules(selectedDate).map(x => x.id === editingSched.id ? { ...x, title, time, note, color } : x);
-      saveOnceSchedules(selectedDate, list);
-    } else if (editingSched.kind === 'once' && repeat === 'weekly') {
-      saveOnceSchedules(selectedDate, getOnceSchedules(selectedDate).filter(x => x.id !== editingSched.id));
-      const days = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(selectedDate).getDay()];
-      const list = getWeeklySchedules();
-      list.push({ id: 'sw_' + Date.now(), title, time, days, note, color });
-      saveWeeklySchedules(list);
-    } else {
-      saveWeeklySchedules(getWeeklySchedules().filter(x => x.id !== editingSched.id));
-      const list = getOnceSchedules(selectedDate);
-      list.push({ id: 'so_' + Date.now(), title, time, note, color, done: false });
-      saveOnceSchedules(selectedDate, list);
-    }
-  } else if (repeat === 'weekly') {
+    const oldKind = editingSched.kind;
+    const oldId = editingSched.id;
+    if (oldKind === 'weekly') saveWeeklySchedules(getWeeklySchedules().filter(x => x.id !== oldId));
+    else if (oldKind === 'monthly') saveMonthlySchedules(getMonthlySchedules().filter(x => x.id !== oldId));
+    else if (oldKind === 'yearly') saveYearlySchedules(getYearlySchedules().filter(x => x.id !== oldId));
+    else if (oldKind === 'multi') lsSet('sched:multi', lsGet('sched:multi', []).filter(x => x.id !== oldId));
+    else saveOnceSchedules(selectedDate, getOnceSchedules(selectedDate).filter(x => x.id !== oldId));
+  }
+  const keepId = editingSched ? editingSched.id : null;
+  if (repeat === 'weekly') {
     const days = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(selectedDate).getDay()];
     const list = getWeeklySchedules();
-    list.push({ id: 'sw_' + Date.now(), title, time, days, note, color });
+    list.push({ id: keepId || ('sw_' + Date.now()), title, time, days, note, color });
     saveWeeklySchedules(list);
+  } else if (repeat === 'monthly') {
+    const day = Number(selectedDate.slice(8, 10));
+    const list = getMonthlySchedules();
+    list.push({ id: keepId || ('sm_' + Date.now()), title, time, day, note, color });
+    saveMonthlySchedules(list);
+  } else if (repeat === 'yearly') {
+    const monthDay = selectedDate.slice(5, 10);
+    const list = getYearlySchedules();
+    list.push({ id: keepId || ('sy_' + Date.now()), title, time, monthDay, note, color });
+    saveYearlySchedules(list);
+  } else if (repeat === 'multi') {
+    const sDate = document.getElementById('schedStartInput').value || selectedDate;
+    const eDate = document.getElementById('schedEndInput').value || sDate;
+    const startDate = sDate <= eDate ? sDate : eDate;
+    const endDate = sDate <= eDate ? eDate : sDate;
+    const list = lsGet('sched:multi', []);
+    list.push({ id: keepId || ('smu_' + Date.now()), title, time, startDate, endDate, note, color });
+    lsSet('sched:multi', list);
   } else {
     const list = getOnceSchedules(selectedDate);
-    list.push({ id: 'so_' + Date.now(), title, time, note, color, done: false });
+    list.push({ id: keepId || ('so_' + Date.now()), title, time, note, color, done: false });
     saveOnceSchedules(selectedDate, list);
   }
   resetSchedForm();
