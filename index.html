@@ -843,7 +843,26 @@
     <div class="card">
       <div class="card-head">
         <h2 class="card-title" id="calDetailTitle">선택한 날 요약</h2>
-        <button class="toggle-chip on" id="calJumpTodayBtn">이 날 자세히 보기 →</button>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="toggle-chip" id="calQuickAddBtn">+ 일정 추가</button>
+          <button class="toggle-chip on" id="calJumpTodayBtn">이 날 자세히 →</button>
+        </div>
+      </div>
+      <div id="calQuickAddForm" class="hidden" style="background:var(--bg-soft); border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px;">
+        <div style="display:grid; grid-template-columns:1fr 120px; gap:6px; margin-bottom:6px;">
+          <input class="input" id="calQuickTitle" type="text" placeholder="일정 제목 (예: 학부모 상담)" />
+          <input class="input" id="calQuickTime" type="text" placeholder="시간 (예: 14:00)" />
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <div id="calQuickColors" style="display:flex; gap:5px; flex-wrap:wrap;"></div>
+          <label style="font-size:12px; color:var(--text-sub); display:flex; align-items:center; gap:4px; cursor:pointer;">
+            <input type="checkbox" id="calQuickRepeat" /> 매주 반복
+          </label>
+        </div>
+        <div style="display:flex; gap:6px; justify-content:flex-end;">
+          <button type="button" class="btn btn-soft btn-sm" id="calQuickCancel">취소</button>
+          <button type="button" class="btn btn-sm" id="calQuickSave">저장</button>
+        </div>
       </div>
       <div id="calDetailBody"></div>
     </div>
@@ -866,6 +885,21 @@
         <div class="add-row" style="margin-top:0;">
           <input class="input" id="dlNoteInput" type="text" placeholder="메모 (선택)" />
           <button class="btn" id="addDlBtn">등록</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="schoolExamCard" style="margin-bottom:14px;">
+      <div class="card-head">
+        <h2 class="card-title">📝 학교별 시험기간 (빵돌이 자동 연동)</h2>
+        <span class="badge badge-info" id="schoolExamCountBadge">0개교</span>
+      </div>
+      <div style="font-size:12px; color:var(--text-sub); margin-bottom:10px;">빵돌이 학생 명단의 학교가 중복 없이 자동으로 올라와요. 날짜를 입력한 학교만 캘린더에 표시돼요.</div>
+      <div id="schoolExamList"></div>
+      <div style="border-top:1px solid var(--border); margin-top:10px; padding-top:10px;">
+        <div class="add-row" style="margin-top:0;">
+          <input class="input" id="newExamSchoolInput" type="text" placeholder="학교 직접 추가 (예: 천안고)" />
+          <button class="btn" id="addExamSchoolBtn">학교 추가</button>
         </div>
       </div>
     </div>
@@ -957,17 +991,41 @@ function getClassTime(c, dow, dateStr) {
   return c.time || '시간 미정';
 }
 
+const DEFAULT_SCHOOLS = ['복자여중', '신당고', '쌍용고', '월봉중', '일신여고', '천안여고', '청수고'];
 const DEFAULT_SCHOOL_EXAMS = [
-  { id: 'ex_ca', title: '천안여고 기말고사', startDate: '2026-12-14', endDate: '2026-12-18', note: '15일 세포와 물질대사 / 16일 화학반응 / 17일 미적분1' },
-  { id: 'ex_sy', title: '쌍용고 기말고사', startDate: '2026-12-15', endDate: '2026-12-18', note: '15일 고1 통합과학2' },
-  { id: 'ex_sd', title: '신당고 기말고사', startDate: '2026-12-15', endDate: '2026-12-18', note: '15일 고1 통합과학2' }
+  { id: 'ex_ca', school: '천안여고', term: '2학기', kind: '기말고사', title: '천안여고 기말고사', startDate: '2026-12-14', endDate: '2026-12-18', note: '15일 세포와 물질대사 / 16일 화학반응 / 17일 미적분1' },
+  { id: 'ex_sy', school: '쌍용고', term: '2학기', kind: '기말고사', title: '쌍용고 기말고사', startDate: '2026-12-15', endDate: '2026-12-18', note: '15일 고1 통합과학2' },
+  { id: 'ex_sd', school: '신당고', term: '2학기', kind: '기말고사', title: '신당고 기말고사', startDate: '2026-12-15', endDate: '2026-12-18', note: '15일 고1 통합과학2' }
 ];
 function getSchoolExams() {
   const saved = lsGet('schoolExams', null);
-  return Array.isArray(saved) ? saved : DEFAULT_SCHOOL_EXAMS;
+  const base = Array.isArray(saved) ? saved.map(x => ({
+    ...x,
+    school: x.school || (x.title || '').replace(/\s*(중간|기말)고사$/, '').trim(),
+    term: x.term || '2학기',
+    kind: x.kind || '기말고사'
+  })) : JSON.parse(JSON.stringify(DEFAULT_SCHOOL_EXAMS));
+  const liveSchools = lsGet('liveSchools', DEFAULT_SCHOOLS);
+  const existingSchools = new Set(base.map(x => x.school).filter(Boolean));
+  liveSchools.forEach(sch => {
+    if (sch && !existingSchools.has(sch)) {
+      existingSchools.add(sch);
+      base.push({
+        id: 'ex_' + sch,
+        school: sch,
+        term: '2학기',
+        kind: '기말고사',
+        title: `${sch} 기말고사`,
+        startDate: '',
+        endDate: '',
+        note: ''
+      });
+    }
+  });
+  return base;
 }
 function getSchoolExamsForDate(dateStr) {
-  return getSchoolExams().filter(e => dateStr >= e.startDate && dateStr <= e.endDate);
+  return getSchoolExams().filter(e => e.startDate && e.endDate && dateStr >= e.startDate && dateStr <= e.endDate);
 }
 
 const DEFAULT_CLASS_STEPS = [
@@ -1063,13 +1121,14 @@ async function syncFromCloud() {
   _syncInFlight = true;
   try {
     setSyncBadge('🔄');
-    const [resDaily, resCls] = await Promise.all([
+    const [resDaily, resCls, resStu] = await Promise.all([
       fetch(`${SB_URL}?k=like.${encodeURIComponent(DAILY_PREFIX + '%')}&select=k,v`, { headers: { 'apikey': SB_KEY }, cache: 'no-store' }),
-      fetch(`${SB_URL}?k=like.${encodeURIComponent('cls:%')}&select=k,v`, { headers: { 'apikey': SB_KEY }, cache: 'no-store' })
+      fetch(`${SB_URL}?k=like.${encodeURIComponent('cls:%')}&select=k,v`, { headers: { 'apikey': SB_KEY }, cache: 'no-store' }),
+      fetch(`${SB_URL}?k=like.${encodeURIComponent('stu:%')}&select=k,v`, { headers: { 'apikey': SB_KEY }, cache: 'no-store' })
     ]);
     if (!resDaily.ok) throw new Error('sync fail');
     const rows = await resDaily.json();
-    const remoteKeys = new Set(['liveClasses']);
+    const remoteKeys = new Set(['liveClasses', 'liveSchools']);
     rows.forEach(r => {
       if (r.k && r.k.startsWith(DAILY_PREFIX)) {
         const localKey = r.k.slice(DAILY_PREFIX.length);
@@ -1087,6 +1146,18 @@ async function syncFromCloud() {
         } catch {}
       });
       if (liveList.length) localStorage.setItem(DAILY_PREFIX + 'liveClasses', JSON.stringify(liveList));
+    }
+    if (resStu.ok) {
+      const stuRows = await resStu.json();
+      const schoolSet = new Set();
+      stuRows.forEach(r => {
+        try {
+          const parsed = JSON.parse(r.v);
+          const sch = (parsed?.school || '').trim();
+          if (sch && sch !== '미정') schoolSet.add(sch);
+        } catch {}
+      });
+      if (schoolSet.size) localStorage.setItem(DAILY_PREFIX + 'liveSchools', JSON.stringify([...schoolSet].sort()));
     }
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
@@ -1618,6 +1689,74 @@ function renderDeadlines() {
       renderDeadlines();
     });
   });
+
+  renderSchoolExams();
+}
+
+function renderSchoolExams() {
+  const listEl = document.getElementById('schoolExamList');
+  if (!listEl) return;
+  const exams = getSchoolExams();
+  document.getElementById('schoolExamCountBadge').textContent = `${exams.length}개교`;
+  listEl.innerHTML = exams.map(ex => `
+    <div style="border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:8px; background:${ex.startDate && ex.endDate ? 'var(--card)' : 'var(--bg-soft)'};">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+        <strong style="font-size:13.5px;">🏫 ${escapeHtml(ex.school)}</strong>
+        <div style="display:flex; gap:4px; align-items:center;">
+          ${ex.startDate && ex.endDate ? `<span class="badge badge-live">${ex.startDate.slice(5).replace('-','/')}~${ex.endDate.slice(5).replace('-','/')}</span>` : `<span class="badge" style="background:var(--border); color:var(--text-sub);">일정 미입력</span>`}
+          <button type="button" class="del-btn" data-ex-clear="${escapeHtml(ex.id)}" title="날짜 비우기" style="font-size:11px;">초기화</button>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
+        <select class="input" data-ex-term="${escapeHtml(ex.id)}" style="font-size:12px; padding:6px 8px;">
+          <option value="1학기" ${ex.term === '1학기' ? 'selected' : ''}>1학기</option>
+          <option value="2학기" ${ex.term === '2학기' ? 'selected' : ''}>2학기</option>
+        </select>
+        <select class="input" data-ex-kind="${escapeHtml(ex.id)}" style="font-size:12px; padding:6px 8px;">
+          <option value="중간고사" ${ex.kind === '중간고사' ? 'selected' : ''}>중간고사</option>
+          <option value="기말고사" ${ex.kind === '기말고사' ? 'selected' : ''}>기말고사</option>
+        </select>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
+        <input class="input" type="date" data-ex-start="${escapeHtml(ex.id)}" value="${escapeHtml(ex.startDate || '')}" style="font-size:12px; padding:6px 8px;">
+        <input class="input" type="date" data-ex-end="${escapeHtml(ex.id)}" value="${escapeHtml(ex.endDate || '')}" style="font-size:12px; padding:6px 8px;">
+      </div>
+      <div style="display:flex; gap:6px;">
+        <input class="input" type="text" data-ex-note="${escapeHtml(ex.id)}" value="${escapeHtml(ex.note || '')}" placeholder="메모 (예: 15일 통합과학2 / 16일 화학)" style="font-size:12px; padding:6px 8px;">
+        <button type="button" class="btn btn-sm" data-ex-save="${escapeHtml(ex.id)}">저장</button>
+      </div>
+    </div>
+  `).join('');
+
+  listEl.querySelectorAll('[data-ex-save]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.exSave;
+      const list = getSchoolExams();
+      const t = list.find(x => x.id === id);
+      if (!t) return;
+      t.term = listEl.querySelector(`[data-ex-term="${id}"]`).value;
+      t.kind = listEl.querySelector(`[data-ex-kind="${id}"]`).value;
+      t.startDate = listEl.querySelector(`[data-ex-start="${id}"]`).value;
+      t.endDate = listEl.querySelector(`[data-ex-end="${id}"]`).value;
+      t.note = listEl.querySelector(`[data-ex-note="${id}"]`).value.trim();
+      t.title = `${t.school} ${t.kind}`;
+      lsSet('schoolExams', list);
+      renderAll();
+    });
+  });
+  listEl.querySelectorAll('[data-ex-clear]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.exClear;
+      const list = getSchoolExams();
+      const t = list.find(x => x.id === id);
+      if (!t) return;
+      t.startDate = '';
+      t.endDate = '';
+      t.note = '';
+      lsSet('schoolExams', list);
+      renderAll();
+    });
+  });
 }
 
 function renderWeekly() {
@@ -1771,16 +1910,16 @@ const CAL_COLOR_CSS = {
   slate: 'cal-pill-slate'
 };
 const CAL_COLOR_CHOICES = [
-  { id: 'accent', label: '파랑' },
-  { id: 'green', label: '초록' },
-  { id: 'amber', label: '노랑' },
-  { id: 'orange', label: '주황' },
-  { id: 'pink', label: '핑크' },
-  { id: 'rose', label: '빨강' },
-  { id: 'purple', label: '보라' },
-  { id: 'indigo', label: '남보라' },
-  { id: 'teal', label: '청록' },
-  { id: 'slate', label: '회색' }
+  { id: 'rose', hex: '#d50000', title: '토마토' },
+  { id: 'pink', hex: '#e67c73', title: '플라밍고' },
+  { id: 'orange', hex: '#f4511e', title: '탠저린' },
+  { id: 'amber', hex: '#f6bf26', title: '바나나' },
+  { id: 'green', hex: '#0b8043', title: '바질' },
+  { id: 'teal', hex: '#33b679', title: '세이지' },
+  { id: 'accent', hex: '#039be5', title: '피콕' },
+  { id: 'indigo', hex: '#3f51b5', title: '블루베리' },
+  { id: 'purple', hex: '#8e24aa', title: '그레이프' },
+  { id: 'slate', hex: '#616161', title: '그래파이트' }
 ];
 function getCalColors() {
   return { ...DEFAULT_CAL_COLORS, ...lsGet('calColors', {}) };
@@ -1807,20 +1946,24 @@ function renderCalColorPanel() {
       <strong>🎨 캘린더 항목별 색 지정</strong>
       <button type="button" class="btn btn-soft btn-sm" id="calColorResetBtn" style="padding:3px 8px; font-size:11px;">기본색 복원</button>
     </div>
-    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:6px;">
+    <div style="display:flex; flex-direction:column; gap:6px;">
       ${labels.map(([k, lbl]) => `
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; background:var(--card); padding:5px 8px; border-radius:8px; border:1px solid var(--border);">
-          <span>${lbl}</span>
-          <select class="input" data-cal-ckey="${k}" style="width:auto; padding:3px 6px; font-size:11.5px;">
-            ${CAL_COLOR_CHOICES.map(ch => `<option value="${ch.id}" ${cur[k] === ch.id ? 'selected' : ''}>${ch.label}</option>`).join('')}
-          </select>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--card); padding:6px 10px; border-radius:10px; border:1px solid var(--border);">
+          <span style="font-weight:700; font-size:12px;">${lbl}</span>
+          <div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
+            ${CAL_COLOR_CHOICES.map(ch => {
+              const active = cur[k] === ch.id;
+              return `<button type="button" data-cal-ckey="${k}" data-cal-cval="${ch.id}" title="${ch.title}" aria-label="${ch.title}" style="width:18px; height:18px; border-radius:50%; background:${ch.hex}; border:${active ? '2.5px solid #111827' : '1px solid rgba(0,0,0,0.15)'}; box-shadow:${active ? '0 0 0 2px #fff inset' : 'none'}; cursor:pointer; padding:0;"></button>`;
+            }).join('')}
+          </div>
         </div>`).join('')}
     </div>`;
-  panel.querySelectorAll('[data-cal-ckey]').forEach(sel => {
-    sel.addEventListener('change', () => {
+  panel.querySelectorAll('[data-cal-ckey]').forEach(btn => {
+    btn.addEventListener('click', () => {
       const next = getCalColors();
-      next[sel.dataset.calCkey] = sel.value;
+      next[btn.dataset.calCkey] = btn.dataset.calCval;
       lsSet('calColors', next);
+      renderCalColorPanel();
       renderCalendar();
     });
   });
@@ -2128,6 +2271,19 @@ document.getElementById('dailyMemo').addEventListener('input', e => {
   else lsDel(`memo:${selectedDate}`);
 });
 
+document.getElementById('addExamSchoolBtn').addEventListener('click', () => {
+  const inp = document.getElementById('newExamSchoolInput');
+  const sch = inp.value.trim();
+  if (!sch) return;
+  const list = getSchoolExams();
+  if (!list.some(x => x.school === sch)) {
+    list.push({ id: 'ex_' + sch, school: sch, term: '2학기', kind: '기말고사', title: `${sch} 기말고사`, startDate: '', endDate: '', note: '' });
+    lsSet('schoolExams', list);
+  }
+  inp.value = '';
+  renderAll();
+});
+
 document.getElementById('addDlBtn').addEventListener('click', () => {
   const title = document.getElementById('dlTitleInput').value.trim();
   const due = document.getElementById('dlDateInput').value;
@@ -2178,6 +2334,56 @@ document.getElementById('curMonthBtn').addEventListener('click', () => {
   selectedDate = todayStr();
   renderAll();
 });
+let _calQuickColor = 'green';
+function renderCalQuickColors() {
+  const box = document.getElementById('calQuickColors');
+  if (!box) return;
+  box.innerHTML = CAL_COLOR_CHOICES.map(ch => {
+    const active = _calQuickColor === ch.id;
+    return `<button type="button" data-qcolor="${ch.id}" title="${ch.title}" style="width:18px; height:18px; border-radius:50%; background:${ch.hex}; border:${active ? '2.5px solid #111827' : '1px solid rgba(0,0,0,0.15)'}; box-shadow:${active ? '0 0 0 2px #fff inset' : 'none'}; cursor:pointer; padding:0;"></button>`;
+  }).join('');
+  box.querySelectorAll('[data-qcolor]').forEach(b => {
+    b.addEventListener('click', () => {
+      _calQuickColor = b.dataset.qcolor;
+      renderCalQuickColors();
+    });
+  });
+}
+document.getElementById('calQuickAddBtn').addEventListener('click', () => {
+  const f = document.getElementById('calQuickAddForm');
+  const open = f.classList.contains('hidden');
+  f.classList.toggle('hidden', !open);
+  if (open) {
+    renderCalQuickColors();
+    document.getElementById('calQuickTitle').focus();
+  }
+});
+document.getElementById('calQuickCancel').addEventListener('click', () => {
+  document.getElementById('calQuickAddForm').classList.add('hidden');
+});
+document.getElementById('calQuickSave').addEventListener('click', () => {
+  const title = document.getElementById('calQuickTitle').value.trim();
+  const time = document.getElementById('calQuickTime').value.trim();
+  const repeat = document.getElementById('calQuickRepeat').checked;
+  if (!title) return;
+  const id = 'sc_' + Date.now();
+  if (repeat) {
+    const dow = parseDate(selectedDate).getDay();
+    const list = getWeeklySchedules();
+    list.push({ id, title, time, days: [dow], color: _calQuickColor });
+    saveWeeklySchedules(list);
+  } else {
+    const list = getOnceSchedules(selectedDate);
+    list.push({ id, title, time, color: _calQuickColor, done: false });
+    saveOnceSchedules(selectedDate, list);
+  }
+  document.getElementById('calQuickTitle').value = '';
+  document.getElementById('calQuickTime').value = '';
+  document.getElementById('calQuickRepeat').checked = false;
+  document.getElementById('calQuickAddForm').classList.add('hidden');
+  renderAll();
+});
+
 document.getElementById('calJumpTodayBtn').addEventListener('click', () => {
   activeTab = 'today';
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'today'));
