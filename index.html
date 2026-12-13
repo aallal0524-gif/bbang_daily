@@ -663,7 +663,8 @@
   .cal-pill-class { background: var(--accent-soft); color: var(--accent-text); }
   .cal-pill-soon { background: var(--amber-soft); color: var(--amber); }
   .cal-pill-sched { background: var(--green-soft); color: var(--green); }
-  .cal-pill-dl { background: var(--rose-soft); color: var(--rose); }
+  .cal-pill-dl { background: #fce7f3; color: #db2777; }
+  .cal-pill-pink { background: #fce7f3; color: #db2777; }
   .cal-pill-orange { background: #ffedd5; color: #c2410c; }
   .cal-pill-purple { background: #f3e8ff; color: #7e22ce; }
   .cal-pill-slate { background: #e2e8f0; color: #334155; }
@@ -820,11 +821,13 @@
       <div class="week-top" style="margin-bottom:12px;">
         <div class="date-title" id="calMonthLabel">2026년 12월</div>
         <div class="nav-arrows">
+          <button class="toggle-chip" id="calColorToggleBtn" style="margin-right:2px;">🎨 색 설정</button>
           <button class="icon-btn" id="prevMonthBtn" aria-label="이전 달">‹</button>
           <button class="today-pill" id="curMonthBtn" style="padding:4px 10px;">이번 달</button>
           <button class="icon-btn" id="nextMonthBtn" aria-label="다음 달">›</button>
         </div>
       </div>
+      <div id="calColorPanel" class="hidden" style="background:var(--bg-soft); border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px; font-size:12px;"></div>
       <div class="cal-weekdays">
         <div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div><div>일</div>
       </div>
@@ -1671,8 +1674,9 @@ function renderTimetableGrid() {
   }
   const ttEl = document.getElementById('timetableSummary');
   const dows = [1, 2, 3, 4, 5, 6];
-  const weekMon = getMonday(selectedDate);
-  const weekSun = addDays(weekMon, 6);
+  const weekDates = getWeekDates(selectedDate);
+  const weekMon = weekDates[0];
+  const weekSun = weekDates[6];
 
   const allCls = getClasses().filter(c => {
     if (ttShowAll) return true;
@@ -1745,6 +1749,88 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
 
+const DEFAULT_CAL_COLORS = {
+  class: 'accent',
+  soon: 'amber',
+  sched: 'green',
+  todo: 'indigo',
+  dl: 'pink',
+  holiday: 'rose',
+  exam: 'slate'
+};
+const CAL_COLOR_CSS = {
+  accent: 'cal-pill-class',
+  amber: 'cal-pill-soon',
+  green: 'cal-pill-sched',
+  indigo: 'cal-pill-todo',
+  pink: 'cal-pill-pink',
+  rose: 'cal-pill-holiday',
+  orange: 'cal-pill-orange',
+  purple: 'cal-pill-purple',
+  teal: 'cal-pill-teal',
+  slate: 'cal-pill-slate'
+};
+const CAL_COLOR_CHOICES = [
+  { id: 'accent', label: '파랑' },
+  { id: 'green', label: '초록' },
+  { id: 'amber', label: '노랑' },
+  { id: 'orange', label: '주황' },
+  { id: 'pink', label: '핑크' },
+  { id: 'rose', label: '빨강' },
+  { id: 'purple', label: '보라' },
+  { id: 'indigo', label: '남보라' },
+  { id: 'teal', label: '청록' },
+  { id: 'slate', label: '회색' }
+];
+function getCalColors() {
+  return { ...DEFAULT_CAL_COLORS, ...lsGet('calColors', {}) };
+}
+function calCls(key) {
+  const c = getCalColors()[key] || DEFAULT_CAL_COLORS[key] || 'slate';
+  return CAL_COLOR_CSS[c] || 'cal-pill-slate';
+}
+function renderCalColorPanel() {
+  const panel = document.getElementById('calColorPanel');
+  if (!panel || panel.classList.contains('hidden')) return;
+  const cur = getCalColors();
+  const labels = [
+    ['class', '학원 수업'],
+    ['soon', '개강 예정'],
+    ['sched', '개인·반복 일정'],
+    ['todo', '할 일·인강'],
+    ['dl', '마감 알림'],
+    ['holiday', '공휴일'],
+    ['exam', '학생 시험기간']
+  ];
+  panel.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <strong>🎨 캘린더 항목별 색 지정</strong>
+      <button type="button" class="btn btn-soft btn-sm" id="calColorResetBtn" style="padding:3px 8px; font-size:11px;">기본색 복원</button>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:6px;">
+      ${labels.map(([k, lbl]) => `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; background:var(--card); padding:5px 8px; border-radius:8px; border:1px solid var(--border);">
+          <span>${lbl}</span>
+          <select class="input" data-cal-ckey="${k}" style="width:auto; padding:3px 6px; font-size:11.5px;">
+            ${CAL_COLOR_CHOICES.map(ch => `<option value="${ch.id}" ${cur[k] === ch.id ? 'selected' : ''}>${ch.label}</option>`).join('')}
+          </select>
+        </div>`).join('')}
+    </div>`;
+  panel.querySelectorAll('[data-cal-ckey]').forEach(sel => {
+    sel.addEventListener('change', () => {
+      const next = getCalColors();
+      next[sel.dataset.calCkey] = sel.value;
+      lsSet('calColors', next);
+      renderCalendar();
+    });
+  });
+  document.getElementById('calColorResetBtn').onclick = () => {
+    lsDel('calColors');
+    renderCalColorPanel();
+    renderCalendar();
+  };
+}
+
 function renderCalendar() {
   document.getElementById('calMonthLabel').textContent = `${calYear}년 ${calMonth + 1}월`;
   const firstDay = new Date(calYear, calMonth, 1);
@@ -1760,12 +1846,7 @@ function renderCalendar() {
     dt.setDate(gridStart.getDate() + i);
     const ds = fmtDate(dt);
     const inMonth = dt.getMonth() === calMonth;
-    const classes = getClasses().filter(c => {
-      if (!c.days.includes(dt.getDay())) return false;
-      if (c.endDate && ds > c.endDate) return false;
-      if (!showUpcoming && c.startDate && ds < c.startDate) return false;
-      return true;
-    });
+    const classes = getClassesForDate(ds);
     const scheds = getSchedulesForDate(ds);
     const todos = getTodos(ds);
     const dls = deadlines.filter(d => d.due === ds);
@@ -1778,23 +1859,20 @@ function renderCalendar() {
     if (ds === selectedDate) cls.push('active');
 
     const pills = [];
-    if (KR_HOLIDAYS[ds]) pills.push(`<div class="cal-pill cal-pill-holiday">${escapeHtml(KR_HOLIDAYS[ds])}</div>`);
-    dls.forEach(d => pills.push(`<div class="cal-pill cal-pill-dl">${escapeHtml(d.title)}</div>`));
-    getClasses().filter(c => c.startDate === ds).forEach(c => {
+    if (KR_HOLIDAYS[ds]) pills.push(`<div class="cal-pill ${calCls('holiday')}">${escapeHtml(KR_HOLIDAYS[ds])}</div>`);
+    dls.forEach(d => pills.push(`<div class="cal-pill ${calCls('dl')}">${escapeHtml(d.title)}</div>`));
+    getClasses().filter(c => c.startDate === ds && !getClassOverrides(ds)[c.id]?.skipped).forEach(c => {
       const shortName = c.name.replace(/^예비고[123]\s+/, '').replace(/반$/, '');
-      pills.push(`<div class="cal-pill cal-pill-soon">🚀 ${escapeHtml(shortName)} 개강</div>`);
+      pills.push(`<div class="cal-pill ${calCls('soon')}">🚀 ${escapeHtml(shortName)} 개강</div>`);
     });
     classes.forEach(c => {
       const up = c.startDate && ds < c.startDate;
       const shortName = c.name.replace(/^예비고[123]\s+/, '').replace(/반$/, '');
-      pills.push(`<div class="cal-pill ${up ? 'cal-pill-soon' : 'cal-pill-class'}">${escapeHtml(shortName)}</div>`);
+      pills.push(`<div class="cal-pill ${up ? calCls('soon') : calCls('class')}">${escapeHtml(shortName)}</div>`);
     });
     scheds.forEach(s => {
-      const cCls = s.color === 'orange' ? 'cal-pill-orange' : (s.color === 'slate' ? 'cal-pill-slate' : (s.color === 'purple' ? 'cal-pill-purple' : (s.color === 'teal' ? 'cal-pill-teal' : 'cal-pill-sched')));
+      const cCls = s.color ? (CAL_COLOR_CSS[s.color] || calCls('sched')) : calCls('sched');
       pills.push(`<div class="cal-pill ${cCls}">${escapeHtml(s.title)}</div>`);
-    });
-    getSchoolExamsForDate(ds).forEach(ex => {
-      pills.push(`<div class="cal-pill cal-pill-slate">📝 ${escapeHtml(ex.title.replace(' 기말고사', ' 기말'))}</div>`);
     });
     if (todos.length) {
       const doneCnt = todos.filter(t => t.done).length;
@@ -1813,16 +1891,17 @@ function renderCalendar() {
       } else if (allDone) {
         label = `✅ ${todos.length}개`;
       }
-      pills.push(`<div class="cal-pill ${allDone ? 'cal-pill-sched' : 'cal-pill-todo'}">${escapeHtml(label)}</div>`);
+      pills.push(`<div class="cal-pill ${allDone ? calCls('sched') : calCls('todo')}">${escapeHtml(label)}</div>`);
     }
+    getSchoolExamsForDate(ds).forEach(ex => {
+      pills.push(`<div class="cal-pill ${calCls('exam')}">📝 ${escapeHtml(ex.title.replace(' 기말고사', ' 기말'))}</div>`);
+    });
 
-    const maxShow = 3;
-    const shown = pills.slice(0, maxShow).join('');
-    const extra = pills.length > maxShow ? `<div class="cal-more">+${pills.length - maxShow}</div>` : '';
+    const shown = pills.join('');
 
     cells.push(`<button type="button" class="${cls.join(' ')}" data-cal-date="${ds}">
       <div class="cal-num">${dt.getDate()}</div>
-      ${shown}${extra}
+      ${shown}
     </button>`);
   }
 
@@ -2075,6 +2154,13 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
   });
 });
 
+document.getElementById('calColorToggleBtn').addEventListener('click', () => {
+  const panel = document.getElementById('calColorPanel');
+  const isHidden = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !isHidden);
+  document.getElementById('calColorToggleBtn').classList.toggle('on', isHidden);
+  if (isHidden) renderCalColorPanel();
+});
 document.getElementById('prevMonthBtn').addEventListener('click', () => {
   calMonth--;
   if (calMonth < 0) { calMonth = 11; calYear--; }
