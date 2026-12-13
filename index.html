@@ -2060,7 +2060,10 @@ function renderTimetableGrid() {
   const lunchOverlaps = dows.some(d => eventsByDow[d].some(ev => ev.s < lunchE && ev.e > lunchS));
   const showLunch = !lunchOverlaps && lunchS >= minM && lunchE <= maxM;
 
-  const ths = dows.map(d => `<th style="padding:6px 4px; background:var(--bg-soft); border:1px solid var(--border); font-size:12px; font-weight:800;">${DOW_NAMES[d]}</th>`).join('');
+  const ths = dows.map((d, idx) => {
+    const dtStr = (weekDates[idx] || '').slice(5).replace('-', '/');
+    return `<th style="padding:4px 3px; background:var(--bg-soft); border:1px solid var(--border); font-size:12px; font-weight:800; line-height:1.25;"><div style="font-size:10px; font-weight:600; color:var(--text-sub);">${dtStr}</div>${DOW_NAMES[d]}</th>`;
+  }).join('');
   const timeTh = `<th style="padding:6px 3px; background:var(--bg-soft); border:1px solid var(--border); font-size:10.5px; width:44px; color:var(--text-sub);">시간</th>`;
 
   const skip = { 1: {}, 2: {}, 3: {}, 4: {}, 5: {}, 6: {}, 0: {} };
