@@ -2566,43 +2566,65 @@ document.getElementById('saveSchedBtn').addEventListener('click', () => {
   const color = document.getElementById('schedColorInput')?.value || '';
   const note = document.getElementById('schedNoteInput').value.trim();
   if (!title) return;
-  if (editingSched) {
-    const oldKind = editingSched.kind;
-    const oldId = editingSched.id;
-    if (oldKind === 'weekly') saveWeeklySchedules(getWeeklySchedules().filter(x => x.id !== oldId));
-    else if (oldKind === 'monthly') saveMonthlySchedules(getMonthlySchedules().filter(x => x.id !== oldId));
-    else if (oldKind === 'yearly') saveYearlySchedules(getYearlySchedules().filter(x => x.id !== oldId));
-    else if (oldKind === 'multi') lsSet('sched:multi', lsGet('sched:multi', []).filter(x => x.id !== oldId));
-    else saveOnceSchedules(selectedDate, getOnceSchedules(selectedDate).filter(x => x.id !== oldId));
-  }
-  const keepId = editingSched ? editingSched.id : null;
-  if (repeat === 'weekly') {
-    const days = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(selectedDate).getDay()];
-    const list = getWeeklySchedules();
-    list.push({ id: keepId || ('sw_' + Date.now()), title, time, days, note, color });
-    saveWeeklySchedules(list);
-  } else if (repeat === 'monthly') {
-    const day = Number(selectedDate.slice(8, 10));
-    const list = getMonthlySchedules();
-    list.push({ id: keepId || ('sm_' + Date.now()), title, time, day, note, color });
-    saveMonthlySchedules(list);
-  } else if (repeat === 'yearly') {
-    const monthDay = selectedDate.slice(5, 10);
-    const list = getYearlySchedules();
-    list.push({ id: keepId || ('sy_' + Date.now()), title, time, monthDay, note, color });
-    saveYearlySchedules(list);
-  } else if (repeat === 'multi') {
-    const sDate = document.getElementById('schedStartInput').value || selectedDate;
-    const eDate = document.getElementById('schedEndInput').value || sDate;
-    const startDate = sDate <= eDate ? sDate : eDate;
-    const endDate = sDate <= eDate ? eDate : sDate;
-    const list = lsGet('sched:multi', []);
-    list.push({ id: keepId || ('smu_' + Date.now()), title, time, startDate, endDate, note, color });
-    lsSet('sched:multi', list);
+  if (editingSched && editingSched.kind === repeat) {
+    const keepId = editingSched.id;
+    if (repeat === 'weekly') {
+      const days = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(selectedDate).getDay()];
+      saveWeeklySchedules(getWeeklySchedules().map(x => x.id === keepId ? { ...x, title, time, days, note, color } : x));
+    } else if (repeat === 'monthly') {
+      const day = Number(selectedDate.slice(8, 10));
+      saveMonthlySchedules(getMonthlySchedules().map(x => x.id === keepId ? { ...x, title, time, day, note, color } : x));
+    } else if (repeat === 'yearly') {
+      const monthDay = selectedDate.slice(5, 10);
+      saveYearlySchedules(getYearlySchedules().map(x => x.id === keepId ? { ...x, title, time, monthDay, note, color } : x));
+    } else if (repeat === 'multi') {
+      const sDate = document.getElementById('schedStartInput').value || selectedDate;
+      const eDate = document.getElementById('schedEndInput').value || sDate;
+      const startDate = sDate <= eDate ? sDate : eDate;
+      const endDate = sDate <= eDate ? eDate : sDate;
+      lsSet('sched:multi', lsGet('sched:multi', []).map(x => x.id === keepId ? { ...x, title, time, startDate, endDate, note, color } : x));
+    } else {
+      saveOnceSchedules(selectedDate, getOnceSchedules(selectedDate).map(x => x.id === keepId ? { ...x, title, time, note, color } : x));
+    }
   } else {
-    const list = getOnceSchedules(selectedDate);
-    list.push({ id: keepId || ('so_' + Date.now()), title, time, note, color, done: false });
-    saveOnceSchedules(selectedDate, list);
+    if (editingSched) {
+      const oldKind = editingSched.kind;
+      const oldId = editingSched.id;
+      if (oldKind === 'weekly') saveWeeklySchedules(getWeeklySchedules().filter(x => x.id !== oldId));
+      else if (oldKind === 'monthly') saveMonthlySchedules(getMonthlySchedules().filter(x => x.id !== oldId));
+      else if (oldKind === 'yearly') saveYearlySchedules(getYearlySchedules().filter(x => x.id !== oldId));
+      else if (oldKind === 'multi') lsSet('sched:multi', lsGet('sched:multi', []).filter(x => x.id !== oldId));
+      else saveOnceSchedules(selectedDate, getOnceSchedules(selectedDate).filter(x => x.id !== oldId));
+    }
+    const keepId = editingSched ? editingSched.id : null;
+    if (repeat === 'weekly') {
+      const days = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(selectedDate).getDay()];
+      const list = getWeeklySchedules();
+      list.push({ id: keepId || ('sw_' + Date.now()), title, time, days, note, color });
+      saveWeeklySchedules(list);
+    } else if (repeat === 'monthly') {
+      const day = Number(selectedDate.slice(8, 10));
+      const list = getMonthlySchedules();
+      list.push({ id: keepId || ('sm_' + Date.now()), title, time, day, note, color });
+      saveMonthlySchedules(list);
+    } else if (repeat === 'yearly') {
+      const monthDay = selectedDate.slice(5, 10);
+      const list = getYearlySchedules();
+      list.push({ id: keepId || ('sy_' + Date.now()), title, time, monthDay, note, color });
+      saveYearlySchedules(list);
+    } else if (repeat === 'multi') {
+      const sDate = document.getElementById('schedStartInput').value || selectedDate;
+      const eDate = document.getElementById('schedEndInput').value || sDate;
+      const startDate = sDate <= eDate ? sDate : eDate;
+      const endDate = sDate <= eDate ? eDate : sDate;
+      const list = lsGet('sched:multi', []);
+      list.push({ id: keepId || ('smu_' + Date.now()), title, time, startDate, endDate, note, color });
+      lsSet('sched:multi', list);
+    } else {
+      const list = getOnceSchedules(selectedDate);
+      list.push({ id: keepId || ('so_' + Date.now()), title, time, note, color, done: false });
+      saveOnceSchedules(selectedDate, list);
+    }
   }
   resetSchedForm();
   renderAll();
