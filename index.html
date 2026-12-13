@@ -1556,12 +1556,12 @@ function renderCalendar() {
     const pills = [];
     dls.forEach(d => pills.push(`<div class="cal-pill cal-pill-dl">${escapeHtml(d.title)}</div>`));
     getClasses().filter(c => c.startDate === ds).forEach(c => {
-      const shortName = c.name.replace('예비고1 ', '').replace('예비고2 ', '').replace('예비고3 ', '').replace('반', '');
+      const shortName = c.name.replace(/^예비고[123]\s+/, '').replace(/반$/, '');
       pills.push(`<div class="cal-pill cal-pill-soon">🚀 ${escapeHtml(shortName)} 개강</div>`);
     });
     classes.forEach(c => {
       const up = c.startDate && ds < c.startDate;
-      const shortName = c.name.replace('예비고1 ', '').replace('예비고2 ', '').replace('예비고3 ', '').replace('반', '');
+      const shortName = c.name.replace(/^예비고[123]\s+/, '').replace(/반$/, '');
       pills.push(`<div class="cal-pill ${up ? 'cal-pill-soon' : 'cal-pill-class'}">${escapeHtml(shortName)}</div>`);
     });
     scheds.forEach(s => pills.push(`<div class="cal-pill cal-pill-sched">${escapeHtml(s.title)}</div>`));
