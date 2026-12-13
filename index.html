@@ -933,7 +933,37 @@
     <div class="card">
       <div class="card-head">
         <h2 class="card-title">🗓️ 요일별 고정 수업표</h2>
-        <button class="toggle-chip" id="ttModeBtn">개강 후 전체 ✓</button>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="toggle-chip" id="ttAddToggleBtn">+ 시간표 추가</button>
+          <button class="toggle-chip" id="ttModeBtn">개강일 기준 (선택 주) ✓</button>
+        </div>
+      </div>
+      <div id="ttAddBox" class="hidden" style="background:var(--bg-soft); border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px;">
+        <div style="display:grid; grid-template-columns:1fr 130px; gap:6px; margin-bottom:6px;">
+          <input class="input" id="ttTitleInp" placeholder="이름 (예: 개인 업무, 수학 클리닉)">
+          <input class="input" id="ttTimeInp" placeholder="14:00-15:30">
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:6px; font-size:12px;">
+          <select class="input" id="ttScopeSel" style="width:auto; padding:5px 8px; font-size:12px;">
+            <option value="weekly">매주 고정</option>
+            <option value="week">선택한 주간만</option>
+          </select>
+          <div id="ttDowChips" style="display:flex; gap:4px;">
+            <button type="button" class="toggle-chip" data-tt-dow="1">월</button>
+            <button type="button" class="toggle-chip" data-tt-dow="2">화</button>
+            <button type="button" class="toggle-chip" data-tt-dow="3">수</button>
+            <button type="button" class="toggle-chip" data-tt-dow="4">목</button>
+            <button type="button" class="toggle-chip" data-tt-dow="5">금</button>
+            <button type="button" class="toggle-chip" data-tt-dow="6">토</button>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+          <div id="ttColorChips" style="display:flex; gap:5px;"></div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-soft btn-sm" id="ttCancelBtn">취소</button>
+            <button type="button" class="btn btn-sm" id="ttSaveBtn">저장</button>
+          </div>
+        </div>
       </div>
       <div id="timetableSummary" style="overflow-x:auto;"></div>
     </div>
@@ -1794,6 +1824,46 @@ function renderWeekly() {
 }
 
 let ttShowAll = false;
+let _ttSelectedColor = 'peacock';
+let _ttSelectedDows = [1];
+const TT_COLOR_STYLES = {
+  rose: { bg: '#fee2e2', bd: '#fca5a5', tx: '#991b1b', hex: '#d50000' },
+  pink: { bg: '#fce7f3', bd: '#f9a8d4', tx: '#9d174d', hex: '#e67c73' },
+  orange: { bg: '#ffedd5', bd: '#fdba74', tx: '#9a3412', hex: '#f4511e' },
+  amber: { bg: '#fef3c7', bd: '#fcd34d', tx: '#92400e', hex: '#f6bf26' },
+  green: { bg: '#dcfce7', bd: '#86efac', tx: '#166534', hex: '#0b8043' },
+  teal: { bg: '#d1fae5', bd: '#6ee7b7', tx: '#065f46', hex: '#33b679' },
+  accent: { bg: '#dbeafe', bd: '#93c5fd', tx: '#1e40af', hex: '#039be5' },
+  peacock: { bg: '#cffafe', bd: '#67e8f9', tx: '#155e75', hex: '#039be5' },
+  indigo: { bg: '#e0e7ff', bd: '#a5b4fc', tx: '#3730a3', hex: '#3f51b5' },
+  purple: { bg: '#f3e8ff', bd: '#d8b4fe', tx: '#6b21a8', hex: '#8e24aa' },
+  slate: { bg: '#e2e8f0', bd: '#cbd5e1', tx: '#334155', hex: '#616161' }
+};
+function getTtBlocks() {
+  return lsGet('ttBlocks', []);
+}
+function saveTtBlocks(list) {
+  lsSet('ttBlocks', list);
+}
+function renderTtFormChips() {
+  const dowWrap = document.getElementById('ttDowChips');
+  if (dowWrap) {
+    dowWrap.querySelectorAll('[data-tt-dow]').forEach(b => {
+      b.classList.toggle('on', _ttSelectedDows.includes(Number(b.dataset.ttDow)));
+    });
+  }
+  const colWrap = document.getElementById('ttColorChips');
+  if (colWrap) {
+    colWrap.innerHTML = ['rose','pink','orange','amber','green','teal','peacock','indigo','purple','slate'].map(cid => {
+      const st = TT_COLOR_STYLES[cid];
+      const act = _ttSelectedColor === cid;
+      return `<button type="button" data-tt-col="${cid}" style="width:18px; height:18px; border-radius:999px; background:${st.hex}; border:2px solid ${act ? 'var(--text)' : 'transparent'}; box-shadow:${act ? '0 0 0 2px #fff inset' : 'none'}; cursor:pointer; padding:0;"></button>`;
+    }).join('');
+    colWrap.querySelectorAll('[data-tt-col]').forEach(b => {
+      b.onclick = () => { _ttSelectedColor = b.dataset.ttCol; renderTtFormChips(); };
+    });
+  }
+}
 function classColorBg(c) {
   if (c.id === 'c4') return { bg: '#ffe4e6', bd: '#fda4af', tx: '#9f1239' };
   if (c.id === 'c3') return { bg: '#cffafe', bd: '#67e8f9', tx: '#155e75' };
@@ -1834,7 +1904,7 @@ function renderTimetableGrid() {
     return true;
   });
 
-  // Build events per dow: { startMin, endMin, c }
+  // Build events per dow: { s, e, tStr, title, sub, pal, startTag, customId }
   const eventsByDow = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
   let minM = 10 * 60, maxM = 18 * 60;
   allCls.forEach(c => {
@@ -1846,7 +1916,44 @@ function renderTimetableGrid() {
       const [s, e] = rng;
       if (s < minM) minM = s;
       if (e > maxM) maxM = e;
-      eventsByDow[dow].push({ s, e, tStr, c });
+      const isUp = c.startDate && weekSun < c.startDate;
+      const startTag = c.startDate && (ttShowAll || isUp) ? `(${c.startDate.slice(5).replace('-','/')} 개강)` : '';
+      eventsByDow[dow].push({ s, e, tStr, title: c.name, sub: c.subject, pal: classColorBg(c), startTag, customId: null });
+    });
+  });
+
+  // Custom timetable blocks (weekly or specific week)
+  getTtBlocks().forEach(b => {
+    if (b.scope === 'week' && b.weekMon !== weekMon) return;
+    const rng = parseTimeRangeMin(b.time);
+    if (!rng) return;
+    const [s, e] = rng;
+    if (s < minM) minM = s;
+    if (e > maxM) maxM = e;
+    const pal = TT_COLOR_STYLES[b.color] || TT_COLOR_STYLES.peacock;
+    (b.days || []).forEach(dow => {
+      if (eventsByDow[dow]) {
+        eventsByDow[dow].push({
+          s, e, tStr: b.time, title: b.title,
+          sub: b.scope === 'week' ? '이번 주' : '고정',
+          pal, startTag: '', customId: b.id
+        });
+      }
+    });
+  });
+
+  // Also include weekly/once schedules that have a time range (e.g. 14:00-15:00)
+  dows.forEach((dow, idx) => {
+    const ds = weekDates[idx];
+    if (!ds) return;
+    getSchedulesForDate(ds).forEach(sc => {
+      const rng = parseTimeRangeMin(sc.time);
+      if (!rng) return;
+      const [s, e] = rng;
+      if (s < minM) minM = s;
+      if (e > maxM) maxM = e;
+      const pal = TT_COLOR_STYLES[sc.color] || TT_COLOR_STYLES.green;
+      eventsByDow[dow].push({ s, e, tStr: sc.time, title: sc.title, sub: '', pal, startTag: '', customId: null });
     });
   });
   minM = Math.floor(minM / 30) * 30;
@@ -1882,12 +1989,13 @@ function renderTimetableGrid() {
       if (ev) {
         const span = Math.max(1, Math.round((ev.e - ev.s) / 30));
         for (let k = 1; k < span; k++) skip[dow][i + k] = true;
-        const pal = classColorBg(ev.c);
-        const isUp = ev.c.startDate && weekSun < ev.c.startDate;
-        const startTag = ev.c.startDate && (ttShowAll || isUp) ? `<div style="font-size:9.5px; opacity:.85; margin-top:2px;">(${ev.c.startDate.slice(5).replace('-','/')} 개강)</div>` : '';
-        tds.push(`<td rowspan="${span}" style="padding:4px 3px; background:${pal.bg}; border:1px dashed ${pal.bd}; color:${pal.tx}; text-align:center; vertical-align:middle; line-height:1.3;">
-          <div style="font-size:11.5px; font-weight:800;">${escapeHtml(ev.c.name)}</div>
-          <div style="font-size:10px; opacity:.9;">${escapeHtml(ev.c.subject)}</div>
+        const pal = ev.pal;
+        const startTag = ev.startTag ? `<div style="font-size:9.5px; opacity:.85; margin-top:2px;">${escapeHtml(ev.startTag)}</div>` : '';
+        const delBtn = ev.customId ? `<button type="button" data-del-tt="${escapeHtml(ev.customId)}" style="position:absolute; top:2px; right:3px; border:none; background:transparent; color:${pal.tx}; font-size:10px; opacity:.65; cursor:pointer; padding:0;">✕</button>` : '';
+        tds.push(`<td rowspan="${span}" style="position:relative; padding:4px 3px; background:${pal.bg}; border:1px dashed ${pal.bd}; color:${pal.tx}; text-align:center; vertical-align:middle; line-height:1.3;">
+          ${delBtn}
+          <div style="font-size:11.5px; font-weight:800;">${escapeHtml(ev.title)}</div>
+          ${ev.sub ? `<div style="font-size:10px; opacity:.9;">${escapeHtml(ev.sub)}</div>` : ''}
           <div style="font-size:10px; font-family:'JetBrains Mono',monospace; font-weight:700; margin-top:2px;">${escapeHtml(ev.tStr)}</div>
           ${startTag}
         </td>`);
@@ -1916,6 +2024,12 @@ function renderTimetableGrid() {
       <tbody>${rows.join('')}</tbody>
     </table>
     ${weeklyExtra}`;
+  ttEl.querySelectorAll('[data-del-tt]').forEach(b => {
+    b.addEventListener('click', () => {
+      saveTtBlocks(getTtBlocks().filter(x => x.id !== b.dataset.delTt));
+      renderTimetableGrid();
+    });
+  });
 }
 
 function escapeHtml(s) {
@@ -2281,6 +2395,51 @@ document.getElementById('toggleUpcomingBtn').addEventListener('click', () => {
 });
 document.getElementById('ttModeBtn').addEventListener('click', () => {
   ttShowAll = !ttShowAll;
+  renderTimetableGrid();
+});
+document.getElementById('ttAddToggleBtn').addEventListener('click', () => {
+  const box = document.getElementById('ttAddBox');
+  const open = box.classList.contains('hidden');
+  box.classList.toggle('hidden', !open);
+  document.getElementById('ttAddToggleBtn').classList.toggle('on', open);
+  if (open) renderTtFormChips();
+});
+document.getElementById('ttCancelBtn').addEventListener('click', () => {
+  document.getElementById('ttAddBox').classList.add('hidden');
+  document.getElementById('ttAddToggleBtn').classList.remove('on');
+});
+document.getElementById('ttDowChips').querySelectorAll('[data-tt-dow]').forEach(b => {
+  b.addEventListener('click', () => {
+    const d = Number(b.dataset.ttDow);
+    if (_ttSelectedDows.includes(d)) {
+      if (_ttSelectedDows.length > 1) _ttSelectedDows = _ttSelectedDows.filter(x => x !== d);
+    } else {
+      _ttSelectedDows = [..._ttSelectedDows, d];
+    }
+    renderTtFormChips();
+  });
+});
+document.getElementById('ttSaveBtn').addEventListener('click', () => {
+  const title = document.getElementById('ttTitleInp').value.trim();
+  const time = document.getElementById('ttTimeInp').value.trim();
+  const scope = document.getElementById('ttScopeSel').value;
+  if (!title || !parseTimeRangeMin(time)) return alert('이름과 시간(예: 14:00-15:30)을 입력해 주세요');
+  const weekMon = getWeekDates(selectedDate)[0];
+  const list = getTtBlocks();
+  list.push({
+    id: 'tt_' + Date.now(),
+    title,
+    time,
+    scope,
+    weekMon: scope === 'week' ? weekMon : '',
+    days: [..._ttSelectedDows],
+    color: _ttSelectedColor
+  });
+  saveTtBlocks(list);
+  document.getElementById('ttTitleInp').value = '';
+  document.getElementById('ttTimeInp').value = '';
+  document.getElementById('ttAddBox').classList.add('hidden');
+  document.getElementById('ttAddToggleBtn').classList.remove('on');
   renderTimetableGrid();
 });
 
