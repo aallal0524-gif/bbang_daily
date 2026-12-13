@@ -940,6 +940,7 @@
       </div>
       <div id="ttAddBox" class="hidden" style="background:var(--bg-soft); border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px;">
         <input class="input" id="ttTitleInp" placeholder="이름 (예: 개인 업무, 수학 클리닉)" style="margin-bottom:6px;">
+        <input class="input" id="ttNoteInp" placeholder="메모 / 장소 (선택)" style="margin-bottom:6px;">
         <div style="display:grid; grid-template-columns:1fr auto 1fr; gap:6px; align-items:center; margin-bottom:6px;">
           <select class="input" id="ttStartSel" style="font-size:12.5px; padding:6px 8px;"></select>
           <span style="font-size:12px; color:var(--text-sub);">~</span>
@@ -2020,12 +2021,12 @@ function renderTimetableGrid() {
       }
       if (s < minM) minM = s;
       if (e > maxM) maxM = e;
-      const subLabel = b.scope === 'week' ? '이번 주' : (b.scope === 'range' && (b.startDate || b.endDate) ? `${(b.startDate||'').slice(5).replace('-','/')}~${(b.endDate||'').slice(5).replace('-','/')}` : '고정');
+      const subLabel = b.note || '';
       eventsByDow[dow].push({
         s, e, tStr: b.time, title: b.title,
         sub: subLabel,
         pal, startTag: '', customId: b.id,
-        editPayload: { kind: 'tt', id: b.id, title: b.title, time: b.time, note: '', color: b.color || 'peacock' }
+        editPayload: { kind: 'tt', id: b.id, title: b.title, time: b.time, note: b.note || '', color: b.color || 'peacock' }
       });
     });
   });
@@ -2546,7 +2547,7 @@ document.getElementById('ttEditSaveBtn').addEventListener('click', () => {
   const note = document.getElementById('ttEditNoteInp').value.trim();
   if (!title) return;
   if (t.kind === 'tt') {
-    saveTtBlocks(getTtBlocks().map(x => x.id === t.id ? { ...x, title, time, color: _ttEditColor } : x));
+    saveTtBlocks(getTtBlocks().map(x => x.id === t.id ? { ...x, title, time, note, color: _ttEditColor } : x));
   } else if (t.kind === 'once') {
     saveOnceSchedules(t.ds, getOnceSchedules(t.ds).map(x => x.id === t.id ? { ...x, title, time, note, color: _ttEditColor } : x));
   } else if (t.kind === 'weekly') {
@@ -2567,6 +2568,7 @@ document.getElementById('ttScopeSel').addEventListener('change', e => {
 });
 document.getElementById('ttSaveBtn').addEventListener('click', () => {
   const title = document.getElementById('ttTitleInp').value.trim();
+  const note = document.getElementById('ttNoteInp').value.trim();
   const sT = document.getElementById('ttStartSel').value;
   let eT = document.getElementById('ttEndSel').value;
   if (eT === '24:00') eT = '00:00';
@@ -2582,6 +2584,7 @@ document.getElementById('ttSaveBtn').addEventListener('click', () => {
   list.push({
     id: 'tt_' + Date.now(),
     title,
+    note,
     time,
     scope,
     weekMon: scope === 'week' ? weekMon : '',
@@ -2592,6 +2595,7 @@ document.getElementById('ttSaveBtn').addEventListener('click', () => {
   });
   saveTtBlocks(list);
   document.getElementById('ttTitleInp').value = '';
+  document.getElementById('ttNoteInp').value = '';
   document.getElementById('ttAddBox').classList.add('hidden');
   document.getElementById('ttAddToggleBtn').classList.remove('on');
   renderTimetableGrid();
