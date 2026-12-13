@@ -666,6 +666,7 @@
   .cal-pill-dl { background: var(--rose-soft); color: var(--rose); }
   .cal-pill-orange { background: #ffedd5; color: #c2410c; }
   .cal-pill-purple { background: #f3e8ff; color: #7e22ce; }
+  .cal-pill-slate { background: #e2e8f0; color: #334155; }
   .cal-pill-teal { background: #ccfbf1; color: #0f766e; }
   .cal-pill-holiday { background: var(--rose-soft); color: var(--rose); }
   .cal-cell.is-holiday .cal-num, .cal-cell.is-sun .cal-num { color: var(--rose); }
@@ -673,6 +674,7 @@
   @media (prefers-color-scheme: dark) {
     .cal-pill-orange { background: rgba(251, 146, 60, 0.2); color: #fdba74; }
     .cal-pill-purple { background: rgba(192, 132, 252, 0.2); color: #d8b4fe; }
+    .cal-pill-slate { background: rgba(148, 163, 184, 0.24); color: #e2e8f0; }
     .cal-pill-teal { background: rgba(45, 212, 191, 0.18); color: #5eead4; }
   }
   .cal-pill-todo { background: #ede9fe; color: #6d28d9; }
@@ -763,7 +765,8 @@
               <select class="select" id="schedColorSelect">
                 <option value="">초록 (기본)</option>
                 <option value="orange">주황 (약속·공연)</option>
-                <option value="purple">보라 (학교 시험)</option>
+                <option value="slate">회색 (학교 시험)</option>
+                <option value="purple">보라 (기념일·기타)</option>
                 <option value="teal">청록 (과외·수업)</option>
               </select>
             </div>
@@ -1603,7 +1606,7 @@ function renderCalendar() {
       pills.push(`<div class="cal-pill ${up ? 'cal-pill-soon' : 'cal-pill-class'}">${escapeHtml(shortName)}</div>`);
     });
     scheds.forEach(s => {
-      const cCls = s.color === 'orange' ? 'cal-pill-orange' : (s.color === 'purple' ? 'cal-pill-purple' : (s.color === 'teal' ? 'cal-pill-teal' : 'cal-pill-sched'));
+      const cCls = s.color === 'orange' ? 'cal-pill-orange' : (s.color === 'slate' ? 'cal-pill-slate' : (s.color === 'purple' ? 'cal-pill-purple' : (s.color === 'teal' ? 'cal-pill-teal' : 'cal-pill-sched')));
       pills.push(`<div class="cal-pill ${cCls}">${escapeHtml(s.title)}</div>`);
     });
     if (todos.length) {
