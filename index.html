@@ -1878,7 +1878,10 @@ function timeToMin(t) {
 function parseTimeRangeMin(t) {
   const m = String(t || '').match(/(\d{1,2}):(\d{2})\s*[-~]\s*(\d{1,2}):(\d{2})/);
   if (!m) return null;
-  return [parseInt(m[1], 10) * 60 + parseInt(m[2], 10), parseInt(m[3], 10) * 60 + parseInt(m[4], 10)];
+  const s = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+  let e = parseInt(m[3], 10) * 60 + parseInt(m[4], 10);
+  if (e <= s) e = 24 * 60;
+  return [s, e];
 }
 function minToTime(m) {
   const hh = String(Math.floor(m / 60)).padStart(2, '0');
