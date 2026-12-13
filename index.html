@@ -1351,6 +1351,7 @@ function getDayStats(dateStr, includeUpcoming = true) {
   });
   const scheds = getSchedulesForDate(dateStr);
   scheds.forEach(s => {
+    if (s.noCheck || String(s.title || '').includes('식사')) return;
     total++;
     if (s.done) done++;
   });
@@ -1402,8 +1403,9 @@ function renderSchedules() {
     const timeTag = item.time ? `<span class="sched-time">${escapeHtml(item.time)}</span>` : '';
     const noteHtml = item.note ? `<div style="font-size:11.5px; color:var(--text-sub); margin-top:2px;">${escapeHtml(item.note)}</div>` : '';
     const editBtn = item.kind === 'multi' ? '' : `<button class="del-btn" data-sedit="${item.kind}:${item.id}" title="수정">✏️</button>`;
-    return `<div class="check-item ${item.done ? 'done' : ''}" data-skind="${item.kind}" data-sid="${item.id}">
-      <div class="checkbox">${item.done ? '✓' : ''}</div>
+    const noCheck = !!(item.noCheck || String(item.title || '').includes('식사'));
+    return `<div class="check-item ${!noCheck && item.done ? 'done' : ''} ${noCheck ? 'no-check' : ''}" data-skind="${item.kind}" data-sid="${item.id}">
+      ${noCheck ? `<div style="width:22px; text-align:center; font-size:14px; flex-shrink:0;">•</div>` : `<div class="checkbox">${item.done ? '✓' : ''}</div>`}
       <div style="flex:1; min-width:0;">
         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
           ${timeTag}
@@ -1417,7 +1419,7 @@ function renderSchedules() {
     </div>`;
   }).join('');
 
-  listEl.querySelectorAll('.check-item').forEach(el => {
+  listEl.querySelectorAll('.check-item:not(.no-check)').forEach(el => {
     el.addEventListener('click', e => {
       if (e.target.dataset.sdel !== undefined || e.target.dataset.sedit !== undefined) return;
       const kind = el.dataset.skind;
