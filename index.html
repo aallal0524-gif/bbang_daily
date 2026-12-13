@@ -664,6 +664,17 @@
   .cal-pill-soon { background: var(--amber-soft); color: var(--amber); }
   .cal-pill-sched { background: var(--green-soft); color: var(--green); }
   .cal-pill-dl { background: var(--rose-soft); color: var(--rose); }
+  .cal-pill-orange { background: #ffedd5; color: #c2410c; }
+  .cal-pill-purple { background: #f3e8ff; color: #7e22ce; }
+  .cal-pill-teal { background: #ccfbf1; color: #0f766e; }
+  .cal-pill-holiday { background: var(--rose-soft); color: var(--rose); }
+  .cal-cell.is-holiday .cal-num, .cal-cell.is-sun .cal-num { color: var(--rose); }
+  .cal-cell.is-today .cal-num { color: #fff !important; }
+  @media (prefers-color-scheme: dark) {
+    .cal-pill-orange { background: rgba(251, 146, 60, 0.2); color: #fdba74; }
+    .cal-pill-purple { background: rgba(192, 132, 252, 0.2); color: #d8b4fe; }
+    .cal-pill-teal { background: rgba(45, 212, 191, 0.18); color: #5eead4; }
+  }
   .cal-pill-todo { background: #ede9fe; color: #6d28d9; }
   @media (prefers-color-scheme: dark) {
     .cal-pill-todo { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; }
@@ -743,11 +754,17 @@
           </div>
           <div class="sched-form hidden" id="schedForm">
             <input class="input" id="schedTitleInput" type="text" placeholder="일정 이름 (예: 학부모 상담, 헬스, 보충)" />
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
               <input class="input" id="schedTimeInput" type="text" placeholder="시간 (예: 14:00)" />
               <select class="select" id="schedRepeatSelect">
                 <option value="once">이 날만 (일회성)</option>
                 <option value="weekly">매주 반복</option>
+              </select>
+              <select class="select" id="schedColorSelect">
+                <option value="">초록 (기본)</option>
+                <option value="orange">주황 (약속·공연)</option>
+                <option value="purple">보라 (학교 시험)</option>
+                <option value="teal">청록 (과외·수업)</option>
               </select>
             </div>
             <div id="schedDowWrap" class="hidden">
@@ -914,12 +931,10 @@ function normalizeRemoteClass(raw) {
     endDate: raw.endDate || ''
   };
 }
-
 function getClasses() {
   const cached = lsGet('liveClasses', null);
   return Array.isArray(cached) && cached.length ? cached : DEFAULT_CLASSES;
 }
-
 function getClassTime(c, dow) {
   if (c.timetable && c.timetable[String(dow)]) return c.timetable[String(dow)];
   return c.time || '시간 미정';
@@ -937,6 +952,29 @@ const DEFAULT_DEADLINES = [
   { id: 'dl_naver', title: '네이버 메일 영수증 보안 확인', due: '', note: '인증 화면에서 정답 입력하면 연동 완료', prompt: '빵아, 네이버 메일 보안 확인 이어서 할래', builtin: true },
   { id: 'dl_sci_att', title: '12/5 · 12/12 통합과학반 미지정 출결 처리', due: '', note: '빵돌이 출결 탭에서 전체 출석 처리 또는 요청', prompt: '빵아, 12월 5일이랑 12일 통합과학반 미지정 학생들 출석 처리해 줘', builtin: true }
 ];
+
+const KR_HOLIDAYS = {
+  '2026-12-25': '크리스마스',
+  '2027-01-01': '새해첫날',
+  '2027-02-06': '설날 연휴',
+  '2027-02-07': '설날',
+  '2027-02-08': '설날 연휴',
+  '2027-02-09': '대체공휴일(설날)',
+  '2027-03-01': '삼일절',
+  '2027-05-05': '어린이날',
+  '2027-05-13': '부처님오신날',
+  '2027-06-06': '현충일',
+  '2027-08-15': '광복절',
+  '2027-08-16': '대체공휴일(광복절)',
+  '2027-09-14': '추석 연휴',
+  '2027-09-15': '추석',
+  '2027-09-16': '추석 연휴',
+  '2027-10-03': '개천절',
+  '2027-10-04': '대체공휴일(개천절)',
+  '2027-10-09': '한글날',
+  '2027-10-11': '대체공휴일(한글날)',
+  '2027-12-25': '크리스마스'
+};
 
 const DOW_NAMES = ['일','월','화','수','목','금','토'];
 
@@ -968,23 +1006,17 @@ function setSyncBadge(txt) {
   const b = document.getElementById('syncBtn');
   if (b) b.textContent = txt;
 }
-
 async function sbUpsertRaw(key, rawVal) {
   try {
     setSyncBadge('🔄');
     const res = await fetch(SB_URL, {
       method: 'POST',
-      headers: {
-        'apikey': SB_KEY,
-        'Content-Type': 'application/json',
-        'Prefer': 'resolution=merge-duplicates,return=minimal'
-      },
+      headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify([{ k: DAILY_PREFIX + key, v: rawVal }])
     });
     setSyncBadge(res.ok ? '☁️' : '⚠️');
   } catch (e) { setSyncBadge('⚠️'); }
 }
-
 async function sbDeleteKey(key) {
   try {
     setSyncBadge('🔄');
@@ -995,7 +1027,6 @@ async function sbDeleteKey(key) {
     setSyncBadge(res.ok ? '☁️' : '⚠️');
   } catch (e) { setSyncBadge('⚠️'); }
 }
-
 let _syncInFlight = false;
 async function syncFromCloud() {
   if (_syncInFlight) return false;
@@ -1003,14 +1034,8 @@ async function syncFromCloud() {
   try {
     setSyncBadge('🔄');
     const [resDaily, resCls] = await Promise.all([
-      fetch(`${SB_URL}?k=like.${encodeURIComponent(DAILY_PREFIX + '%')}&select=k,v`, {
-        headers: { 'apikey': SB_KEY },
-        cache: 'no-store'
-      }),
-      fetch(`${SB_URL}?k=like.${encodeURIComponent('cls:%')}&select=k,v`, {
-        headers: { 'apikey': SB_KEY },
-        cache: 'no-store'
-      })
+      fetch(`${SB_URL}?k=like.${encodeURIComponent(DAILY_PREFIX + '%')}&select=k,v`, { headers: { 'apikey': SB_KEY }, cache: 'no-store' }),
+      fetch(`${SB_URL}?k=like.${encodeURIComponent('cls:%')}&select=k,v`, { headers: { 'apikey': SB_KEY }, cache: 'no-store' })
     ]);
     if (!resDaily.ok) throw new Error('sync fail');
     const rows = await resDaily.json();
@@ -1031,9 +1056,7 @@ async function syncFromCloud() {
           if (parsed && parsed.id) liveList.push(normalizeRemoteClass(parsed));
         } catch {}
       });
-      if (liveList.length) {
-        localStorage.setItem(DAILY_PREFIX + 'liveClasses', JSON.stringify(liveList));
-      }
+      if (liveList.length) localStorage.setItem(DAILY_PREFIX + 'liveClasses', JSON.stringify(liveList));
     }
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
@@ -1051,7 +1074,6 @@ async function syncFromCloud() {
     return false;
   }
 }
-
 function lsGet(k, fallback = null) {
   try {
     const v = localStorage.getItem(DAILY_PREFIX + k);
@@ -1112,7 +1134,14 @@ function getSchedulesForDate(dateStr) {
       kind: 'weekly',
       done: !!lsGet(`schedDone:${dateStr}:${s.id}`, false)
     }));
-  const merged = [...weekly, ...once];
+  const multi = lsGet('sched:multi', [])
+    .filter(s => dateStr >= s.startDate && dateStr <= s.endDate)
+    .map(s => ({
+      ...s,
+      kind: 'multi',
+      done: !!lsGet(`schedDone:${dateStr}:${s.id}`, false)
+    }));
+  const merged = [...multi, ...weekly, ...once];
   merged.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
   return merged;
 }
@@ -1183,7 +1212,8 @@ function renderWeekStrip() {
   const tStr = todayStr();
   const d = parseDate(selectedDate);
   const dowLabel = DOW_NAMES[d.getDay()];
-  document.getElementById('selectedDateLabel').textContent = `${d.getMonth()+1}월 ${d.getDate()}일 (${dowLabel})`;
+  const hol = KR_HOLIDAYS[selectedDate];
+  document.getElementById('selectedDateLabel').innerHTML = `${d.getMonth()+1}월 ${d.getDate()}일 (${dowLabel})${hol ? ` <span class="badge badge-urgent">🇰🇷 ${hol}</span>` : ''}`;
 
   const week = getWeekDates(selectedDate);
   const grid = document.getElementById('weekGrid');
@@ -1217,9 +1247,12 @@ function renderSchedules() {
     return;
   }
   listEl.innerHTML = items.map(item => {
-    const badge = item.kind === 'weekly' ? `<span class="badge badge-info">🔁 매주</span>` : '';
+    const badge = item.kind === 'weekly'
+      ? `<span class="badge badge-info">🔁 매주</span>`
+      : (item.kind === 'multi' ? `<span class="badge badge-info">${item.startDate.slice(5).replace('-','/')}~${item.endDate.slice(5).replace('-','/')}</span>` : '');
     const timeTag = item.time ? `<span class="sched-time">${escapeHtml(item.time)}</span>` : '';
     const noteHtml = item.note ? `<div style="font-size:11.5px; color:var(--text-sub); margin-top:2px;">${escapeHtml(item.note)}</div>` : '';
+    const editBtn = item.kind === 'multi' ? '' : `<button class="del-btn" data-sedit="${item.kind}:${item.id}" title="수정">✏️</button>`;
     return `<div class="check-item ${item.done ? 'done' : ''}" data-skind="${item.kind}" data-sid="${item.id}">
       <div class="checkbox">${item.done ? '✓' : ''}</div>
       <div style="flex:1; min-width:0;">
@@ -1230,7 +1263,7 @@ function renderSchedules() {
         </div>
         ${noteHtml}
       </div>
-      <button class="del-btn" data-sedit="${item.kind}:${item.id}" title="수정">✏️</button>
+      ${editBtn}
       <button class="del-btn" data-sdel="${item.kind}:${item.id}" title="삭제">✕</button>
     </div>`;
   }).join('');
@@ -1240,7 +1273,7 @@ function renderSchedules() {
       if (e.target.dataset.sdel !== undefined || e.target.dataset.sedit !== undefined) return;
       const kind = el.dataset.skind;
       const id = el.dataset.sid;
-      if (kind === 'weekly') {
+      if (kind === 'weekly' || kind === 'multi') {
         const k = `schedDone:${selectedDate}:${id}`;
         if (lsGet(k, false)) lsDel(k); else lsSet(k, true);
       } else {
@@ -1285,6 +1318,8 @@ function renderSchedules() {
       const [kind, id] = btn.dataset.sdel.split(':');
       if (kind === 'weekly') {
         saveWeeklySchedules(getWeeklySchedules().filter(x => x.id !== id));
+      } else if (kind === 'multi') {
+        lsSet('sched:multi', lsGet('sched:multi', []).filter(x => x.id !== id));
       } else {
         saveOnceSchedules(selectedDate, getOnceSchedules(selectedDate).filter(x => x.id !== id));
       }
@@ -1550,10 +1585,13 @@ function renderCalendar() {
 
     const cls = ['cal-cell'];
     if (!inMonth) cls.push('other-month');
+    if (dt.getDay() === 0) cls.push('is-sun');
+    if (KR_HOLIDAYS[ds]) cls.push('is-holiday');
     if (ds === tStr) cls.push('is-today');
     if (ds === selectedDate) cls.push('active');
 
     const pills = [];
+    if (KR_HOLIDAYS[ds]) pills.push(`<div class="cal-pill cal-pill-holiday">${escapeHtml(KR_HOLIDAYS[ds])}</div>`);
     dls.forEach(d => pills.push(`<div class="cal-pill cal-pill-dl">${escapeHtml(d.title)}</div>`));
     getClasses().filter(c => c.startDate === ds).forEach(c => {
       const shortName = c.name.replace(/^예비고[123]\s+/, '').replace(/반$/, '');
@@ -1564,7 +1602,10 @@ function renderCalendar() {
       const shortName = c.name.replace(/^예비고[123]\s+/, '').replace(/반$/, '');
       pills.push(`<div class="cal-pill ${up ? 'cal-pill-soon' : 'cal-pill-class'}">${escapeHtml(shortName)}</div>`);
     });
-    scheds.forEach(s => pills.push(`<div class="cal-pill cal-pill-sched">${escapeHtml(s.title)}</div>`));
+    scheds.forEach(s => {
+      const cCls = s.color === 'orange' ? 'cal-pill-orange' : (s.color === 'purple' ? 'cal-pill-purple' : (s.color === 'teal' ? 'cal-pill-teal' : 'cal-pill-sched'));
+      pills.push(`<div class="cal-pill ${cCls}">${escapeHtml(s.title)}</div>`);
+    });
     if (todos.length) {
       const doneCnt = todos.filter(t => t.done).length;
       const allDone = doneCnt === todos.length;
@@ -1694,6 +1735,7 @@ function resetSchedForm() {
   document.getElementById('schedNoteInput').value = '';
   document.getElementById('schedRepeatSelect').disabled = false;
   document.getElementById('schedRepeatSelect').value = 'once';
+  document.getElementById('schedColorSelect').value = '';
   document.getElementById('schedDowWrap').classList.add('hidden');
   document.getElementById('cancelSchedEditBtn').classList.add('hidden');
   document.getElementById('saveSchedBtn').textContent = '저장';
@@ -1737,25 +1779,26 @@ document.getElementById('saveSchedBtn').addEventListener('click', () => {
   const title = document.getElementById('schedTitleInput').value.trim();
   const time = document.getElementById('schedTimeInput').value.trim();
   const repeat = document.getElementById('schedRepeatSelect').value;
+  const color = document.getElementById('schedColorSelect').value;
   const note = document.getElementById('schedNoteInput').value.trim();
   if (!title) return;
   if (editingSched) {
     if (editingSched.kind === 'weekly') {
       const days = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(selectedDate).getDay()];
-      const list = getWeeklySchedules().map(x => x.id === editingSched.id ? { ...x, title, time, days, note } : x);
+      const list = getWeeklySchedules().map(x => x.id === editingSched.id ? { ...x, title, time, days, note, color } : x);
       saveWeeklySchedules(list);
     } else {
-      const list = getOnceSchedules(selectedDate).map(x => x.id === editingSched.id ? { ...x, title, time, note } : x);
+      const list = getOnceSchedules(selectedDate).map(x => x.id === editingSched.id ? { ...x, title, time, note, color } : x);
       saveOnceSchedules(selectedDate, list);
     }
   } else if (repeat === 'weekly') {
     const days = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(selectedDate).getDay()];
     const list = getWeeklySchedules();
-    list.push({ id: 'sw_' + Date.now(), title, time, days, note });
+    list.push({ id: 'sw_' + Date.now(), title, time, days, note, color });
     saveWeeklySchedules(list);
   } else {
     const list = getOnceSchedules(selectedDate);
-    list.push({ id: 'so_' + Date.now(), title, time, note, done: false });
+    list.push({ id: 'so_' + Date.now(), title, time, note, color, done: false });
     saveOnceSchedules(selectedDate, list);
   }
   resetSchedForm();
