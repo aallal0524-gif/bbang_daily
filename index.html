@@ -1921,7 +1921,7 @@ function parseTimeRangeMin(t) {
   if (!m) return null;
   const s = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
   let e = parseInt(m[3], 10) * 60 + parseInt(m[4], 10);
-  if (e <= s) e = 24 * 60;
+  if (e <= s) e += 24 * 60;
   return [s, e];
 }
 function minToTime(m) {
