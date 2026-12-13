@@ -1805,6 +1805,11 @@ function timeToMin(t) {
   const m = String(t || '').match(/(\d{1,2}):(\d{2})/);
   return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : 9999;
 }
+function parseTimeRangeMin(t) {
+  const m = String(t || '').match(/(\d{1,2}):(\d{2})\s*[-~]\s*(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  return [parseInt(m[1], 10) * 60 + parseInt(m[2], 10), parseInt(m[3], 10) * 60 + parseInt(m[4], 10)];
+}
 function renderTimetableGrid() {
   const btn = document.getElementById('ttModeBtn');
   if (btn) {
@@ -1824,46 +1829,69 @@ function renderTimetableGrid() {
     return true;
   });
 
-  // Collect distinct time slots + fixed lunch 13:00-14:00
-  const slotSet = new Set(['13:00-14:00']);
+  // Build events per dow: { startMin, endMin, c, isLunch }
+  const eventsByDow = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+  let minM = 10 * 60, maxM = 18 * 60;
   allCls.forEach(c => {
     dows.forEach(dow => {
-      if (c.days.includes(dow)) slotSet.add(getClassTime(c, dow));
+      if (!c.days.includes(dow)) return;
+      const tStr = getClassTime(c, dow);
+      const rng = parseTimeRangeMin(tStr);
+      if (!rng) return;
+      const [s, e] = rng;
+      if (s < minM) minM = s;
+      if (e > maxM) maxM = e;
+      eventsByDow[dow].push({ s, e, tStr, c });
     });
   });
-  const slots = [...slotSet].sort((a, b) => timeToMin(a) - timeToMin(b));
+  // Round minM down and maxM up to 30-min boundaries
+  minM = Math.floor(minM / 30) * 30;
+  maxM = Math.ceil(maxM / 30) * 30;
+  const totalSlots = Math.max(1, (maxM - minM) / 30);
 
-  const ths = dows.map(d => `<th style="padding:6px 4px; background:var(--bg-soft); border:1px solid var(--border); font-size:12px; font-weight:800; min-width:74px;">${DOW_NAMES[d]}</th>`).join('');
+  // Lunch 13:00-14:00 (780-840) if inside range and no class overlaps
+  const lunchS = 13 * 60, lunchE = 14 * 60;
+  const lunchOverlaps = dows.some(d => eventsByDow[d].some(ev => ev.s < lunchE && ev.e > lunchS));
+  const showLunch = !lunchOverlaps && lunchS >= minM && lunchE <= maxM;
 
-  const rowsHtml = slots.map(slot => {
-    if (slot === '13:00-14:00') {
-      return `<tr>
-        <td style="padding:6px 4px; font-size:11px; font-family:'JetBrains Mono',monospace; color:var(--text-sub); border:1px solid var(--border); white-space:nowrap; text-align:center;">13:00~14:00</td>
-        <td colspan="6" style="padding:6px; background:#e5e7eb; color:#4b5563; font-size:11.5px; font-weight:700; text-align:center; border:1px solid var(--border);">🍱 식사 (13:00-14:00)</td>
-      </tr>`;
+  const ths = dows.map(d => `<th style="padding:6px 4px; background:var(--bg-soft); border:1px solid var(--border); font-size:12px; font-weight:800; width:16.66%;">${DOW_NAMES[d]}</th>`).join('');
+
+  // Track occupied cells: skip[dow][slotIdx]
+  const skip = { 1: {}, 2: {}, 3: {}, 4: {}, 5: {}, 6: {} };
+  const rows = [];
+  for (let i = 0; i < totalSlots; i++) {
+    const slotStart = minM + i * 30;
+    if (showLunch && slotStart === lunchS) {
+      rows.push(`<tr><td colspan="6" rowspan="2" style="padding:8px 6px; background:#e5e7eb; color:#4b5563; font-size:11.5px; font-weight:700; text-align:center; border:1px solid var(--border); line-height:1.35;">🍱 식사<br><span style="font-size:10.5px; font-family:'JetBrains Mono',monospace;">13:00-14:00</span></td></tr>`);
+      continue;
     }
-    const tds = dows.map(dow => {
-      const matched = allCls.filter(c => c.days.includes(dow) && getClassTime(c, dow) === slot);
-      if (!matched.length) {
-        return `<td style="padding:6px 4px; border:1px dashed var(--border); background:#fafafa;"></td>`;
-      }
-      const blocks = matched.map(c => {
-        const pal = classColorBg(c);
-        const isUp = c.startDate && selectedDate < c.startDate;
-        const startTag = c.startDate ? `<div style="font-size:10px; opacity:.85; margin-top:2px;">${isUp ? `${c.startDate.slice(5).replace('-','/')} 개강` : '진행 중'}</div>` : '';
-        return `<div style="background:${pal.bg}; border:1px solid ${pal.bd}; color:${pal.tx}; border-radius:8px; padding:5px 4px; text-align:center; line-height:1.25;">
-          <div style="font-size:11.5px; font-weight:800;">${escapeHtml(c.name)}</div>
-          <div style="font-size:10px; opacity:.85;">${escapeHtml(c.subject)}</div>
+    if (showLunch && slotStart > lunchS && slotStart < lunchE) {
+      rows.push(`<tr style="height:18px;"></tr>`);
+      continue;
+    }
+
+    const tds = [];
+    for (const dow of dows) {
+      if (skip[dow][i]) continue;
+      const ev = eventsByDow[dow].find(x => x.s >= slotStart && x.s < slotStart + 30);
+      if (ev) {
+        const span = Math.max(1, Math.round((ev.e - ev.s) / 30));
+        for (let k = 1; k < span; k++) skip[dow][i + k] = true;
+        const pal = classColorBg(ev.c);
+        const isUp = ev.c.startDate && selectedDate < ev.c.startDate;
+        const startTag = ev.c.startDate && isUp ? `<div style="font-size:9.5px; opacity:.85; margin-top:2px;">(${ev.c.startDate.slice(5).replace('-','/')} 개강)</div>` : '';
+        tds.push(`<td rowspan="${span}" style="padding:4px 3px; background:${pal.bg}; border:1px dashed ${pal.bd}; color:${pal.tx}; text-align:center; vertical-align:middle; line-height:1.3;">
+          <div style="font-size:11.5px; font-weight:800;">${escapeHtml(ev.c.name)}</div>
+          <div style="font-size:10px; opacity:.9;">${escapeHtml(ev.c.subject)}</div>
+          <div style="font-size:10px; font-family:'JetBrains Mono',monospace; font-weight:700; margin-top:2px;">${escapeHtml(ev.tStr)}</div>
           ${startTag}
-        </div>`;
-      }).join('<div style="height:4px;"></div>');
-      return `<td style="padding:4px; border:1px solid var(--border); vertical-align:middle;">${blocks}</td>`;
-    }).join('');
-    return `<tr>
-      <td style="padding:6px 4px; font-size:11px; font-family:'JetBrains Mono',monospace; color:var(--text-sub); border:1px solid var(--border); white-space:nowrap; text-align:center;">${escapeHtml(slot.replace('-', '~'))}</td>
-      ${tds}
-    </tr>`;
-  }).join('');
+        </td>`);
+      } else {
+        tds.push(`<td style="height:18px; border:1px dashed var(--border); background:var(--card);"></td>`);
+      }
+    }
+    rows.push(`<tr style="height:18px;">${tds.join('')}</tr>`);
+  }
 
   const weeklyCustom = getWeeklySchedules();
   const weeklyExtra = weeklyCustom.length ? `
@@ -1872,14 +1900,11 @@ function renderTimetableGrid() {
     </div>` : '';
 
   ttEl.innerHTML = `
-    <table style="width:100%; border-collapse:collapse; min-width:500px;">
+    <table style="width:100%; border-collapse:collapse; min-width:460px; table-layout:fixed;">
       <thead>
-        <tr>
-          <th style="padding:6px 4px; background:var(--bg-soft); border:1px solid var(--border); font-size:11.5px; width:76px;">시간</th>
-          ${ths}
-        </tr>
+        <tr>${ths}</tr>
       </thead>
-      <tbody>${rowsHtml}</tbody>
+      <tbody>${rows.join('')}</tbody>
     </table>
     ${weeklyExtra}`;
 }
