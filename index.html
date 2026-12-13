@@ -1942,12 +1942,16 @@ function renderTimetableGrid() {
     });
   });
 
-  // Also include weekly/once schedules that have a time range (e.g. 14:00-15:00)
+  // Also include weekly/once schedules that have a time range (or single HH:MM -> 1시간 블록)
   dows.forEach((dow, idx) => {
     const ds = weekDates[idx];
     if (!ds) return;
     getSchedulesForDate(ds).forEach(sc => {
-      const rng = parseTimeRangeMin(sc.time);
+      let rng = parseTimeRangeMin(sc.time);
+      if (!rng) {
+        const s0 = timeToMin(sc.time);
+        if (s0 < 9999) rng = [s0, s0 + 60];
+      }
       if (!rng) return;
       const [s, e] = rng;
       if (s < minM) minM = s;
