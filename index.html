@@ -938,9 +938,32 @@ function getClasses() {
   const cached = lsGet('liveClasses', null);
   return Array.isArray(cached) && cached.length ? cached : DEFAULT_CLASSES;
 }
-function getClassTime(c, dow) {
+function getClassOverrides(dateStr) {
+  return lsGet(`classOv:${dateStr}`, {});
+}
+function saveClassOverrides(dateStr, map) {
+  lsSet(`classOv:${dateStr}`, map);
+}
+function getClassTime(c, dow, dateStr) {
+  if (dateStr) {
+    const ov = getClassOverrides(dateStr)[c.id];
+    if (ov && ov.time) return ov.time;
+  }
   if (c.timetable && c.timetable[String(dow)]) return c.timetable[String(dow)];
   return c.time || '시간 미정';
+}
+
+const DEFAULT_SCHOOL_EXAMS = [
+  { id: 'ex_ca', title: '천안여고 기말고사', startDate: '2026-12-14', endDate: '2026-12-18', note: '15일 세포와 물질대사 / 16일 화학반응 / 17일 미적분1' },
+  { id: 'ex_sy', title: '쌍용고 기말고사', startDate: '2026-12-15', endDate: '2026-12-18', note: '15일 고1 통합과학2' },
+  { id: 'ex_sd', title: '신당고 기말고사', startDate: '2026-12-15', endDate: '2026-12-18', note: '15일 고1 통합과학2' }
+];
+function getSchoolExams() {
+  const saved = lsGet('schoolExams', null);
+  return Array.isArray(saved) ? saved : DEFAULT_SCHOOL_EXAMS;
+}
+function getSchoolExamsForDate(dateStr) {
+  return getSchoolExams().filter(e => dateStr >= e.startDate && dateStr <= e.endDate);
 }
 
 const DEFAULT_CLASS_STEPS = [
@@ -1093,12 +1116,14 @@ function lsDel(k) {
   sbDeleteKey(k);
 }
 
-function getClassesForDate(dateStr) {
+function getClassesForDate(dateStr, includeSkipped = false) {
   const d = parseDate(dateStr);
   const dow = d.getDay();
+  const ovs = getClassOverrides(dateStr);
   return getClasses().filter(c => {
     if (!c.days.includes(dow)) return false;
     if (c.endDate && dateStr > c.endDate) return false;
+    if (!includeSkipped && ovs[c.id]?.skipped) return false;
     const isUpcoming = c.startDate && dateStr < c.startDate;
     if (isUpcoming && !showUpcoming) return false;
     return true;
@@ -1344,17 +1369,30 @@ function renderClassRoutines() {
   btn.textContent = showUpcoming ? '개강 전 반 포함 ✓' : '진행 중 반만';
 
   const listEl = document.getElementById('classRoutineList');
-  const classes = getClassesForDate(selectedDate);
-  if (!classes.length) {
-    listEl.innerHTML = `<div class="empty-state">이 날짜에는 예정된 학원 수업이 없어요 ☕<br>개인 할 일이나 메모를 가볍게 정리해 보세요.</div>`;
+  const allScheduled = getClassesForDate(selectedDate, true);
+  const ovs = getClassOverrides(selectedDate);
+  const classes = allScheduled.filter(c => !ovs[c.id]?.skipped);
+  const skipped = allScheduled.filter(c => ovs[c.id]?.skipped);
+
+  const examToday = getSchoolExamsForDate(selectedDate);
+  const examBanner = examToday.length ? `
+    <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:10px 12px; margin-bottom:10px;">
+      <div style="font-size:12px; font-weight:800; color:#475569; margin-bottom:4px;">📝 학생 시험기간 (참고용 · 체크 불필요)</div>
+      ${examToday.map(ex => `<div style="font-size:13px; color:#334155; padding:2px 0;"><strong>${escapeHtml(ex.title)}</strong>${ex.note ? ` <span style="color:#64748b;">· ${escapeHtml(ex.note)}</span>` : ''}</div>`).join('')}
+    </div>` : '';
+
+  if (!classes.length && !skipped.length) {
+    listEl.innerHTML = examBanner + `<div class="empty-state">이 날짜에는 예정된 학원 수업이 없어요 ☕<br>개인 할 일이나 메모를 가볍게 정리해 보세요.</div>`;
     return;
   }
 
-  listEl.innerHTML = classes.map(c => {
+  const activeHtml = classes.map(c => {
     const upcoming = c.startDate && selectedDate < c.startDate;
     const badge = upcoming
       ? `<span class="badge badge-soon">${c.startDate.slice(5).replace('-','/')} 개강</span>`
       : `<span class="badge badge-live">진행 중</span>`;
+    const ov = ovs[c.id] || {};
+    const timeLabel = getClassTime(c, parseDate(selectedDate).getDay(), selectedDate);
 
     const beforeSteps = DEFAULT_CLASS_STEPS.filter(s => s.phase === '수업 전');
     const afterSteps = DEFAULT_CLASS_STEPS.filter(s => s.phase === '수업 후');
@@ -1371,9 +1409,13 @@ function renderClassRoutines() {
       <div class="class-top">
         <div>
           <div class="class-name">${c.name}</div>
-          <div class="class-meta">${getClassTime(c, parseDate(selectedDate).getDay())} · ${c.subject}</div>
+          <div class="class-meta">${escapeHtml(timeLabel)} · ${c.subject}${ov.note ? ` · ${escapeHtml(ov.note)}` : ''}</div>
         </div>
-        ${badge}
+        <div style="display:flex; align-items:center; gap:4px;">
+          ${badge}
+          <button type="button" class="del-btn" data-edit-cls="${c.id}" title="수업 시간·메모 수정">✏️</button>
+          <button type="button" class="del-btn" data-skip-cls="${c.id}" title="이 날 휴강 처리" style="font-size:11px; color:var(--red);">휴강</button>
+        </div>
       </div>
       <div class="phase-label">수업 전</div>
       ${beforeSteps.map(renderStep).join('')}
@@ -1382,9 +1424,73 @@ function renderClassRoutines() {
     </div>`;
   }).join('');
 
+  const skippedHtml = skipped.length ? `
+    <div style="background:var(--bg-soft); border:1px dashed var(--border); border-radius:12px; padding:10px 12px; margin-top:8px;">
+      <div style="font-size:12px; font-weight:700; color:var(--text-sub); margin-bottom:4px;">🚫 오늘 휴강 처리된 수업</div>
+      ${skipped.map(c => `<div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:3px 0;">
+        <span style="text-decoration:line-through; color:var(--text-sub);">${c.name}</span>
+        <button type="button" class="btn btn-soft btn-sm" data-restore-cls="${c.id}" style="padding:3px 8px; font-size:11px;">↩️ 복구</button>
+      </div>`).join('')}
+    </div>` : '';
+
+  listEl.innerHTML = examBanner + (activeHtml || (!skipped.length ? '' : '')) + skippedHtml;
+
   listEl.querySelectorAll('.check-item').forEach(el => {
     el.addEventListener('click', () => {
       toggleRoutineDone(selectedDate, el.dataset.cid, el.dataset.sid);
+    });
+  });
+  listEl.querySelectorAll('[data-skip-cls]').forEach(b => {
+    b.addEventListener('click', () => {
+      const m = getClassOverrides(selectedDate);
+      m[b.dataset.skipCls] = { ...(m[b.dataset.skipCls] || {}), skipped: true };
+      saveClassOverrides(selectedDate, m);
+      renderAll();
+    });
+  });
+  listEl.querySelectorAll('[data-restore-cls]').forEach(b => {
+    b.addEventListener('click', () => {
+      const m = getClassOverrides(selectedDate);
+      if (m[b.dataset.restoreCls]) m[b.dataset.restoreCls].skipped = false;
+      saveClassOverrides(selectedDate, m);
+      renderAll();
+    });
+  });
+  listEl.querySelectorAll('[data-edit-cls]').forEach(b => {
+    b.addEventListener('click', () => {
+      const cid = b.dataset.editCls;
+      const c = getClasses().find(x => x.id === cid);
+      if (!c) return;
+      const m = getClassOverrides(selectedDate);
+      const curTime = getClassTime(c, parseDate(selectedDate).getDay(), selectedDate);
+      const curNote = m[cid]?.note || '';
+      const box = document.getElementById('classEditInlineBox');
+      if (box) box.remove();
+      const wrap = document.createElement('div');
+      wrap.id = 'classEditInlineBox';
+      wrap.style.cssText = 'background:var(--bg-soft); border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px;';
+      wrap.innerHTML = `
+        <div style="font-size:12.5px; font-weight:800; margin-bottom:6px;">✏️ ${escapeHtml(c.name)} (${selectedDate}) 수정</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
+          <input class="input" id="clsOvTimeInp" value="${escapeHtml(curTime)}" placeholder="시간 (예: 16:00-19:00)">
+          <input class="input" id="clsOvNoteInp" value="${escapeHtml(curNote)}" placeholder="메모 (예: 보강)">
+        </div>
+        <div style="display:flex; gap:6px; justify-content:flex-end;">
+          <button type="button" class="btn btn-soft btn-sm" id="clsOvCancelBtn">취소</button>
+          <button type="button" class="btn btn-primary btn-sm" id="clsOvSaveBtn">저장</button>
+        </div>`;
+      listEl.prepend(wrap);
+      document.getElementById('clsOvCancelBtn').onclick = () => wrap.remove();
+      document.getElementById('clsOvSaveBtn').onclick = () => {
+        const nextM = getClassOverrides(selectedDate);
+        nextM[cid] = {
+          ...(nextM[cid] || {}),
+          time: document.getElementById('clsOvTimeInp').value.trim(),
+          note: document.getElementById('clsOvNoteInp').value.trim()
+        };
+        saveClassOverrides(selectedDate, nextM);
+        renderAll();
+      };
     });
   });
 }
@@ -1609,6 +1715,9 @@ function renderCalendar() {
       const cCls = s.color === 'orange' ? 'cal-pill-orange' : (s.color === 'slate' ? 'cal-pill-slate' : (s.color === 'purple' ? 'cal-pill-purple' : (s.color === 'teal' ? 'cal-pill-teal' : 'cal-pill-sched')));
       pills.push(`<div class="cal-pill ${cCls}">${escapeHtml(s.title)}</div>`);
     });
+    getSchoolExamsForDate(ds).forEach(ex => {
+      pills.push(`<div class="cal-pill cal-pill-slate">📝 ${escapeHtml(ex.title.replace(' 기말고사', ' 기말'))}</div>`);
+    });
     if (todos.length) {
       const doneCnt = todos.filter(t => t.done).length;
       const allDone = doneCnt === todos.length;
@@ -1656,17 +1765,24 @@ function renderCalendar() {
   document.getElementById('calDetailTitle').textContent = `${sd.getMonth()+1}월 ${sd.getDate()}일 (${DOW_NAMES[sd.getDay()]})`;
 
   const dayClasses = getClassesForDate(selectedDate);
+  const dayExams = getSchoolExamsForDate(selectedDate);
   const dayScheds = getSchedulesForDate(selectedDate);
   const dayTodos = getTodos(selectedDate);
   const dayDls = deadlines.filter(d => d.due === selectedDate);
 
   const parts = [];
+  if (dayExams.length) {
+    parts.push(`<div style="margin-bottom:8px; background:#f8fafc; border-radius:10px; padding:8px 10px;">
+      <div class="phase-label" style="margin-top:0;">📝 학생 시험기간 (참고용)</div>
+      ${dayExams.map(ex => `<div style="font-size:13px; padding:2px 0;">• <strong>${escapeHtml(ex.title)}</strong>${ex.note ? ` <span class="class-meta">(${escapeHtml(ex.note)})</span>` : ''}</div>`).join('')}
+    </div>`);
+  }
   if (dayClasses.length) {
     parts.push(`<div style="margin-bottom:8px;">
       <div class="phase-label">🏫 학원 수업 (${dayClasses.length})</div>
       ${dayClasses.map(c => {
         const up = c.startDate && selectedDate < c.startDate;
-        return `<div style="font-size:13.5px; padding:4px 0;">• <strong>${c.name}</strong> <span class="class-meta">${getClassTime(c, parseDate(selectedDate).getDay())}</span> ${up ? `<span class="badge badge-soon">${c.startDate.slice(5).replace('-','/')} 개강</span>` : ''}</div>`;
+        return `<div style="font-size:13.5px; padding:4px 0;">• <strong>${c.name}</strong> <span class="class-meta">${escapeHtml(getClassTime(c, parseDate(selectedDate).getDay(), selectedDate))}</span> ${up ? `<span class="badge badge-soon">${c.startDate.slice(5).replace('-','/')} 개강</span>` : ''}</div>`;
       }).join('')}
     </div>`);
   }
