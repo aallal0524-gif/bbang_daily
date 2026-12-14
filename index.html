@@ -277,6 +277,65 @@
     border-color: var(--accent);
   }
 
+  /* 주간 시간표: 주 이동 바 */
+  .tt-week-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 6px 8px;
+    margin-bottom: 10px;
+  }
+  .tt-week-center {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .tt-week-range {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tt-week-meta {
+    margin-top: 3px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    color: var(--text-sub);
+  }
+  .tt-week-rel {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    border-radius: 999px;
+    padding: 0 7px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .tt-week-rel.is-off {
+    background: var(--surface);
+    color: var(--text-sub);
+    border: 1px solid var(--border);
+  }
+  .tt-week-return {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--accent-text);
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
   /* Class routine block */
   .class-box {
     border: 1px solid var(--border);
@@ -973,7 +1032,7 @@
         </div>
         <div class="stat-box">
           <div class="stat-val" id="statClassCount">0</div>
-          <div class="stat-lbl">이번 주 수업</div>
+          <div class="stat-lbl" id="statClassCountLabel">이번 주 수업</div>
         </div>
       </div>
       <div class="chart-bars" id="weeklyChart"></div>
@@ -987,6 +1046,17 @@
           <button class="toggle-chip" id="ttAddToggleBtn">+ 시간표 추가</button>
           <button class="toggle-chip" id="ttModeBtn">개강일 기준 (선택 주) ✓</button>
         </div>
+      </div>
+      <div class="tt-week-nav" id="ttWeekNav">
+        <button type="button" class="icon-btn" id="ttPrevWeekBtn" aria-label="이전 주">‹</button>
+        <div class="tt-week-center">
+          <div class="tt-week-range" id="ttWeekRangeLabel">-</div>
+          <div class="tt-week-meta">
+            <span class="tt-week-rel" id="ttWeekRelLabel">이번 주</span>
+            <button type="button" class="tt-week-return hidden" id="ttThisWeekBtn">↩ 이번 주로</button>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" id="ttNextWeekBtn" aria-label="다음 주">›</button>
       </div>
       <div id="ttAddBox" class="hidden" style="background:var(--bg-soft); border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px;">
         <input class="input" id="ttTitleInp" placeholder="이름 (예: 개인 업무, 수학 클리닉)" style="margin-bottom:6px;">
@@ -1433,6 +1503,57 @@ function getWeekDates(anchorStr) {
     out.push(fmtDate(cur));
   }
   return out;
+}
+
+// 주간 리포트·시간표에서 보고 있는 주 (0 = 이번 주). 오늘 탭의 selectedDate는 건드리지 않는다.
+let reportWeekOffset = 0;
+let _reportWeekSyncFor = null;
+
+function mondayOf(dateStr) {
+  const d = parseDate(dateStr);
+  const dow = d.getDay();
+  const mon = new Date(d);
+  mon.setDate(d.getDate() + (dow === 0 ? -6 : 1 - dow));
+  return mon;
+}
+function weekDiffFromToday(dateStr) {
+  return Math.round((mondayOf(dateStr) - mondayOf(todayStr())) / (7 * 86400000));
+}
+// 오늘 탭·월간에서 고른 날짜가 바뀌면 그 주를 따라가고, ◀ ▶로 넘겨 본 주는 그대로 둔다.
+function syncReportWeekOffset() {
+  if (_reportWeekSyncFor === selectedDate) return;
+  _reportWeekSyncFor = selectedDate;
+  reportWeekOffset = weekDiffFromToday(selectedDate);
+}
+function getReportWeekDates() {
+  const base = mondayOf(todayStr());
+  base.setDate(base.getDate() + reportWeekOffset * 7);
+  return getWeekDates(fmtDate(base));
+}
+function reportWeekRelLabel() {
+  const o = reportWeekOffset;
+  if (o === 0) return '이번 주';
+  if (o === 1) return '다음 주';
+  if (o === 2) return '다음다음 주';
+  if (o === -1) return '지난주';
+  if (o === -2) return '지지난주';
+  return o > 0 ? `${o}주 뒤` : `${-o}주 전`;
+}
+function renderReportWeekNav() {
+  const week = getReportWeekDates();
+  const a = parseDate(week[0]);
+  const b = parseDate(week[6]);
+  const rangeEl = document.getElementById('ttWeekRangeLabel');
+  if (rangeEl) rangeEl.textContent = `${a.getMonth()+1}/${a.getDate()}(${DOW_NAMES[a.getDay()]}) ~ ${b.getMonth()+1}/${b.getDate()}(${DOW_NAMES[b.getDay()]})`;
+  const relEl = document.getElementById('ttWeekRelLabel');
+  if (relEl) {
+    relEl.textContent = reportWeekRelLabel();
+    relEl.classList.toggle('is-off', reportWeekOffset !== 0);
+  }
+  const backBtn = document.getElementById('ttThisWeekBtn');
+  if (backBtn) backBtn.classList.toggle('hidden', reportWeekOffset === 0);
+  const statLbl = document.getElementById('statClassCountLabel');
+  if (statLbl) statLbl.textContent = reportWeekOffset === 0 ? '이번 주 수업' : '해당 주 수업';
 }
 
 function getDayStats(dateStr, includeUpcoming = true) {
@@ -1936,7 +2057,8 @@ function renderSchoolExams() {
 }
 
 function renderWeekly() {
-  const week = getWeekDates(selectedDate);
+  syncReportWeekOffset();
+  const week = getReportWeekDates();
   document.getElementById('weeklyRangeBadge').textContent = `${week[0].slice(5).replace('-','/')} ~ ${week[6].slice(5).replace('-','/')}`;
 
   let sumTotal = 0, sumDone = 0, sumClasses = 0;
@@ -2108,7 +2230,7 @@ function renderTimetableGrid() {
   }
   const ttEl = document.getElementById('timetableSummary');
   const dows = [1, 2, 3, 4, 5, 6, 0];
-  const weekDates = getWeekDates(selectedDate);
+  const weekDates = getReportWeekDates();
   const weekMon = weekDates[0];
   const weekSun = weekDates[6];
 
@@ -2194,8 +2316,11 @@ function renderTimetableGrid() {
   const showLunch = !lunchOverlaps && lunchS >= minM && lunchE <= maxM;
 
   const ths = dows.map((d, idx) => {
-    const dtStr = (weekDates[idx] || '').slice(5).replace('-', '/');
-    return `<th style="padding:4px 3px; background:var(--bg-soft); border:1px solid var(--border); font-size:12px; font-weight:800; line-height:1.25;"><div style="font-size:10px; font-weight:600; color:var(--text-sub);">${dtStr}</div>${DOW_NAMES[d]}</th>`;
+    const dsFull = weekDates[idx] || '';
+    const dtStr = dsFull.slice(5).replace('-', '/');
+    const isTodayCol = dsFull === todayStr();
+    const thBg = isTodayCol ? 'background:var(--accent-soft); color:var(--accent-text);' : 'background:var(--surface-2);';
+    return `<th style="padding:4px 3px; ${thBg} border:1px solid var(--border); font-size:12px; font-weight:800; line-height:1.25;"><div style="font-size:10px; font-weight:600; color:${isTodayCol ? 'var(--accent-text)' : 'var(--text-sub)'};">${dtStr}</div>${DOW_NAMES[d]}</th>`;
   }).join('');
   const timeTh = `<th style="padding:6px 3px; background:var(--bg-soft); border:1px solid var(--border); font-size:10.5px; width:44px; color:var(--text-sub);">시간</th>`;
 
@@ -2257,6 +2382,7 @@ function renderTimetableGrid() {
       <tbody>${rows.join('')}</tbody>
     </table>
     ${weeklyExtra}`;
+  renderReportWeekNav();
   ttEl.querySelectorAll('[data-edit-tt]').forEach(b => {
     b.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -2775,6 +2901,19 @@ document.getElementById('ttModeBtn').addEventListener('click', () => {
   ttShowAll = !ttShowAll;
   renderTimetableGrid();
 });
+document.getElementById('ttPrevWeekBtn').addEventListener('click', () => {
+  reportWeekOffset -= 1;
+  renderWeekly();
+});
+document.getElementById('ttNextWeekBtn').addEventListener('click', () => {
+  reportWeekOffset += 1;
+  renderWeekly();
+});
+document.getElementById('ttThisWeekBtn').addEventListener('click', () => {
+  reportWeekOffset = 0;
+  _reportWeekSyncFor = selectedDate;
+  renderWeekly();
+});
 document.getElementById('ttAddToggleBtn').addEventListener('click', () => {
   const box = document.getElementById('ttAddBox');
   const open = box.classList.contains('hidden');
@@ -2833,7 +2972,7 @@ document.getElementById('ttEditSaveBtn').addEventListener('click', () => {
     const scope = document.getElementById('ttEditScopeSel').value;
     const startDate = scope === 'range' ? document.getElementById('ttEditStartDateInp').value : '';
     const endDate = scope === 'range' ? document.getElementById('ttEditEndDateInp').value : '';
-    const weekMon = scope === 'week' ? (t.weekMon || getWeekDates(selectedDate)[0]) : '';
+    const weekMon = scope === 'week' ? (t.weekMon || getReportWeekDates()[0]) : '';
     saveTtBlocks(getTtBlocks().map(x => x.id === t.id ? { ...x, title, time, note, scope, startDate, endDate, weekMon, color: _ttEditColor } : x));
   } else if (t.kind === 'once') {
     saveOnceSchedules(t.ds, getOnceSchedules(t.ds).map(x => x.id === t.id ? { ...x, title, time, note, color: _ttEditColor } : x));
@@ -2866,7 +3005,7 @@ document.getElementById('ttSaveBtn').addEventListener('click', () => {
   const endDate = scope === 'range' ? document.getElementById('ttEndDateInp').value : '';
   if (!title || !parseTimeRangeMin(time)) return alert('이름과 시간을 선택해 주세요');
   if (scope === 'range' && (!startDate || !endDate || endDate < startDate)) return alert('시작일과 종료일을 올바르게 지정해 주세요');
-  const weekMon = getWeekDates(selectedDate)[0];
+  const weekMon = getReportWeekDates()[0];
   const list = getTtBlocks();
   list.push({
     id: 'tt_' + Date.now(),
