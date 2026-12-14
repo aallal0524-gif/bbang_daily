@@ -606,11 +606,55 @@
     border-radius: 12px;
     overflow: hidden;
   }
+  /* 좁은 화면에서도 칸을 널찍하게: 가로 슬라이드 */
+  .cal-scroll-wrap {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    padding-bottom: 7px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .cal-scroll-wrap::-webkit-scrollbar { height: 6px; }
+  .cal-scroll-wrap::-webkit-scrollbar-track { background: transparent; }
+  .cal-scroll-wrap::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 99px;
+  }
+  .cal-weekdays, .cal-grid {
+    min-width: 728px;
+  }
+  .cal-scroll-hint {
+    display: none;
+    justify-content: flex-end;
+    margin: -2px 0 6px;
+  }
+  .cal-scroll-hint.show { display: flex; }
+  .cal-scroll-hint span {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--accent-text);
+    background: var(--accent-soft);
+    border-radius: 99px;
+    padding: 2px 8px;
+    animation: calHintNudge 2.6s ease-in-out infinite;
+  }
+  @keyframes calHintNudge {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(3px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cal-scroll-hint span { animation: none; }
+  }
   .cal-cell {
     min-height: 78px;
     border: none;
     background: var(--surface);
-    padding: 4px 2px;
+    padding: 4px 3px;
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -651,11 +695,11 @@
     color: var(--surface);
   }
   .cal-pill {
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 700;
-    line-height: 1.25;
-    padding: 2px 4px;
-    border-radius: 4px;
+    line-height: 1.3;
+    padding: 2px 5px;
+    border-radius: 5px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -831,10 +875,13 @@
         </div>
       </div>
       <div id="calColorPanel" class="hidden" style="background:var(--bg-soft); border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px; font-size:12px;"></div>
-      <div class="cal-weekdays">
-        <div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div><div>일</div>
+      <div class="cal-scroll-hint" id="calScrollHint"><span>↔️ 좌우로 밀어서 크게 보기</span></div>
+      <div class="cal-scroll-wrap" id="calScrollWrap">
+        <div class="cal-weekdays">
+          <div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div><div>일</div>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
       </div>
-      <div class="cal-grid" id="calGrid"></div>
       <div class="cal-legend">
         <span><i class="cal-dot cal-dot-class"></i> 학원 수업</span>
         <span><i class="cal-dot cal-dot-sched"></i> 개인·반복 일정</span>
@@ -2336,6 +2383,36 @@ function renderCalColorPanel() {
   };
 }
 
+// 월간 달력 가로 슬라이드: 힌트 표시 + 오늘/선택일 위치로 이동
+let _calSlideKey = null;
+function updateCalScrollUI(force = false) {
+  const wrap = document.getElementById('calScrollWrap');
+  if (!wrap) return;
+  const hint = document.getElementById('calScrollHint');
+  const calView = document.getElementById('viewCalendar');
+  const visible = !!calView && !calView.classList.contains('hidden');
+  const canScroll = visible && wrap.scrollWidth > wrap.clientWidth + 4;
+  if (hint) hint.classList.toggle('show', canScroll);
+  if (!visible) return;
+
+  const key = `${calYear}-${calMonth}`;
+  if (!force && _calSlideKey === key) return;
+  _calSlideKey = key;
+  if (!canScroll) return;
+
+  const cell = wrap.querySelector('.cal-cell.is-today') || wrap.querySelector('.cal-cell.active');
+  if (!cell) return;
+  const wr = wrap.getBoundingClientRect();
+  const cr = cell.getBoundingClientRect();
+  const goal = Math.max(0, Math.min(
+    wrap.scrollLeft + (cr.left - wr.left) - (wrap.clientWidth - cr.width) / 2,
+    wrap.scrollWidth - wrap.clientWidth
+  ));
+  if (Math.abs(goal - wrap.scrollLeft) < 2) return;
+  try { wrap.scrollTo({ left: goal, behavior: 'smooth' }); }
+  catch (e) { wrap.scrollLeft = goal; }
+}
+
 function renderCalendar() {
   document.getElementById('calMonthLabel').textContent = `${calYear}년 ${calMonth + 1}월`;
   const firstDay = new Date(calYear, calMonth, 1);
@@ -2421,6 +2498,7 @@ function renderCalendar() {
       renderAll();
     });
   });
+  updateCalScrollUI();
 
   // Detail card for selectedDate
   const sd = parseDate(selectedDate);
@@ -2893,7 +2971,9 @@ document.getElementById('curMonthBtn').addEventListener('click', () => {
   calMonth = now.getMonth();
   selectedDate = todayStr();
   renderAll();
+  updateCalScrollUI(true);
 });
+window.addEventListener('resize', () => updateCalScrollUI());
 let _calQuickColor = 'green';
 function renderCalQuickColors() {
   const box = document.getElementById('calQuickColors');
