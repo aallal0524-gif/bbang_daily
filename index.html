@@ -2371,9 +2371,8 @@ function renderTimetableGrid() {
     </div>` : '';
 
   ttEl.innerHTML = `
-    <div style="font-size:11px; color:var(--text-sub); margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
-      <span>기준 주간: ${weekMon.slice(5).replace('-','/')} ~ ${weekSun.slice(5).replace('-','/')}</span>
-      <span>🍞 빵돌이 실시간 연동 · ✏️ 눌러서 수정</span>
+    <div style="font-size:11px; color:var(--text-sub); margin-bottom:6px; text-align:right;">
+      🍞 빵돌이 실시간 연동 · ✏️ 눌러서 수정
     </div>
     <table style="width:100%; border-collapse:collapse; min-width:560px; table-layout:fixed;">
       <thead>
