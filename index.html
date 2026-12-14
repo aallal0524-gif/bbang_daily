@@ -749,8 +749,12 @@
           </div>
           <div class="sched-form hidden" id="schedForm">
             <input class="input" id="schedTitleInput" type="text" placeholder="일정 이름 (예: 학부모 상담, 헬스, 보충)" />
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-              <input class="input" id="schedTimeInput" type="text" placeholder="시간 (예: 14:00)" />
+            <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:6px; align-items:center;">
+              <div style="display:flex; align-items:center; gap:4px;">
+                <select class="select" id="schedStartSel" style="flex:1; padding:7px 6px; font-size:13px;"></select>
+                <span style="font-size:12px; color:var(--text-sub); font-weight:700;">~</span>
+                <select class="select" id="schedEndSel" style="flex:1; padding:7px 6px; font-size:13px;"></select>
+              </div>
               <select class="select" id="schedRepeatSelect">
                 <option value="once">이 날만 (일회성)</option>
                 <option value="weekly">매주 반복</option>
@@ -1517,7 +1521,8 @@ function renderSchedules() {
       if (!target) return;
       editingSched = { kind, id };
       document.getElementById('schedTitleInput').value = target.title || '';
-      document.getElementById('schedTimeInput').value = target.time || '';
+      const [tS, tE] = parseSchedTimeRange(target.time || '');
+      setSchedTimeDropdowns(tS, tE);
       document.getElementById('schedNoteInput').value = target.note || '';
       document.getElementById('schedRepeatSelect').value = kind;
       document.getElementById('schedRepeatSelect').disabled = false;
@@ -2504,10 +2509,47 @@ function renderAll() {
 let selectedRepeatDows = [parseDate(selectedDate).getDay()];
 let editingSched = null;
 
+function parseSchedTimeRange(tStr) {
+  if (!tStr) return ['', ''];
+  const parts = tStr.split('~').map(s => s.trim());
+  if (parts.length >= 2) return [parts[0], parts[1]];
+  return [parts[0] || '', ''];
+}
+
+function fillSchedTimeSelectOptions(sel, minStart, minEnd, selectedVal, isEnd = false) {
+  if (!sel) return;
+  const opts = [`<option value="">${isEnd ? '종료(선택)' : '시간(선택)'}</option>`];
+  for (let m = minStart; m <= minEnd; m += 30) {
+    const h = Math.floor(m / 60);
+    const mm = String(m % 60).padStart(2, '0');
+    const val = `${String(h).padStart(2, '0')}:${mm}`;
+    const label = h >= 24 ? `${val} (새벽 ${String(h - 24).padStart(2, '0')}:${mm})` : val;
+    opts.push(`<option value="${val}">${label}</option>`);
+  }
+  if (selectedVal && !opts.some(o => o.includes(`value="${selectedVal}"`))) {
+    opts.splice(1, 0, `<option value="${selectedVal}">${selectedVal}</option>`);
+  }
+  sel.innerHTML = opts.join('');
+  if (selectedVal) sel.value = selectedVal;
+}
+
+function setSchedTimeDropdowns(startVal = '', endVal = '') {
+  fillSchedTimeSelectOptions(document.getElementById('schedStartSel'), 0, 24 * 60, startVal, false);
+  fillSchedTimeSelectOptions(document.getElementById('schedEndSel'), 0, 25 * 60, endVal, true);
+}
+
+function getSchedTimeRangeValue() {
+  const s = document.getElementById('schedStartSel')?.value || '';
+  const e = document.getElementById('schedEndSel')?.value || '';
+  if (!s && !e) return '';
+  if (s && e) return s === e ? s : `${s} ~ ${e}`;
+  return s || e;
+}
+
 function resetSchedForm() {
   editingSched = null;
   document.getElementById('schedTitleInput').value = '';
-  document.getElementById('schedTimeInput').value = '';
+  setSchedTimeDropdowns('', '');
   document.getElementById('schedNoteInput').value = '';
   document.getElementById('schedRepeatSelect').disabled = false;
   document.getElementById('schedRepeatSelect').value = 'once';
@@ -2561,7 +2603,7 @@ document.getElementById('schedRepeatSelect').addEventListener('change', e => {
 });
 document.getElementById('saveSchedBtn').addEventListener('click', () => {
   const title = document.getElementById('schedTitleInput').value.trim();
-  const time = document.getElementById('schedTimeInput').value.trim();
+  const time = getSchedTimeRangeValue();
   const repeat = document.getElementById('schedRepeatSelect').value;
   const color = document.getElementById('schedColorInput')?.value || '';
   const note = document.getElementById('schedNoteInput').value.trim();
@@ -2914,6 +2956,7 @@ document.getElementById('calJumpTodayBtn').addEventListener('click', () => {
 
 document.getElementById('syncBtn').addEventListener('click', () => syncFromCloud());
 (async function boot() {
+  setSchedTimeDropdowns('', '');
   renderAll();
   await syncFromCloud();
   carryOverPastTodos();
