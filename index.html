@@ -880,6 +880,9 @@
                 <input class="input" id="schedStartInput" type="date" />
                 <input class="input" id="schedEndInput" type="date" />
               </div>
+              <label style="font-size:12px; color:var(--text-sub); font-weight:600; display:flex; align-items:center; gap:5px; cursor:pointer; margin-top:6px;">
+                <input type="checkbox" id="schedNoEndChk" style="width:15px; height:15px; accent-color:var(--accent);" /> 계속 (종료일 없음)
+              </label>
             </div>
             <div style="display:flex; gap:6px;">
               <input class="input" id="schedNoteInput" type="text" placeholder="메모 (선택)" />
@@ -1086,6 +1089,9 @@
           <input type="date" class="input" id="ttStartDateInp" style="font-size:12px; padding:5px 8px;">
           <span style="font-size:12px; color:var(--text-sub);">~</span>
           <input type="date" class="input" id="ttEndDateInp" style="font-size:12px; padding:5px 8px;">
+          <label style="grid-column:1 / -1; font-size:12px; color:var(--text-sub); font-weight:600; display:flex; align-items:center; gap:5px; cursor:pointer;">
+            <input type="checkbox" id="ttNoEndChk" style="width:15px; height:15px; accent-color:var(--accent);" /> 계속 (종료일 없음)
+          </label>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
           <div id="ttColorChips" style="display:flex; gap:5px;"></div>
@@ -1118,6 +1124,9 @@
               <input type="date" class="input" id="ttEditStartDateInp" style="font-size:11.5px; padding:4px 6px;">
               <span style="font-size:11px; color:var(--text-sub);">~</span>
               <input type="date" class="input" id="ttEditEndDateInp" style="font-size:11.5px; padding:4px 6px;">
+              <label style="grid-column:1 / -1; font-size:11.5px; color:var(--text-sub); font-weight:600; display:flex; align-items:center; gap:5px; cursor:pointer;">
+                <input type="checkbox" id="ttEditNoEndChk" style="width:14px; height:14px; accent-color:var(--accent);" /> 계속 (종료일 없음)
+              </label>
             </div>
           </div>
         </div>
@@ -1461,7 +1470,7 @@ function getSchedulesForDate(dateStr) {
       done: !!lsGet(`schedDone:${dateStr}:${s.id}`, false)
     }));
   const multi = lsGet('sched:multi', [])
-    .filter(s => dateStr >= s.startDate && dateStr <= s.endDate)
+    .filter(s => dateStr >= s.startDate && (!s.endDate || dateStr <= s.endDate))
     .map(s => ({
       ...s,
       kind: 'multi',
@@ -1631,7 +1640,7 @@ function renderSchedules() {
         ? `<span class="badge badge-info">🗓️ 매월 ${item.day}일</span>`
         : (item.kind === 'yearly'
           ? `<span class="badge badge-info">📅 매년 ${String(item.monthDay || '').replace('-', '/')}</span>`
-          : (item.kind === 'multi' ? `<span class="badge badge-info">${item.startDate.slice(5).replace('-','/')}~${item.endDate.slice(5).replace('-','/')}</span>` : '')));
+          : (item.kind === 'multi' ? `<span class="badge badge-info">${item.startDate.slice(5).replace('-','/')}~${item.endDate ? item.endDate.slice(5).replace('-','/') : '계속'}</span>` : '')));
     const timeTag = item.time ? `<span class="sched-time">${escapeHtml(item.time)}</span>` : '';
     const noteHtml = item.note ? `<div style="font-size:11.5px; color:var(--text-sub); margin-top:2px;">${escapeHtml(item.note)}</div>` : '';
     const editBtn = `<button class="del-btn" data-sedit="${item.kind}:${item.id}" title="수정">✏️</button>`;
@@ -1698,7 +1707,10 @@ function renderSchedules() {
       document.getElementById('schedDowWrap').classList.toggle('hidden', kind !== 'weekly');
       document.getElementById('schedRangeWrap').classList.toggle('hidden', kind !== 'multi');
       document.getElementById('schedStartInput').value = target.startDate || selectedDate;
-      document.getElementById('schedEndInput').value = target.endDate || selectedDate;
+      const _editNoEnd = kind === 'multi' && !target.endDate;
+      document.getElementById('schedNoEndChk').checked = _editNoEnd;
+      document.getElementById('schedEndInput').value = _editNoEnd ? '' : (target.endDate || selectedDate);
+      document.getElementById('schedEndInput').disabled = _editNoEnd;
       selectedRepeatDows = kind === 'weekly' && Array.isArray(target.days) ? [...target.days] : [parseDate(selectedDate).getDay()];
       renderDowPicker();
       document.getElementById('cancelSchedEditBtn').classList.remove('hidden');
@@ -2170,15 +2182,20 @@ function openTtEditBox(target) {
   const rangeRow = document.getElementById('ttEditRangeRow');
   if (target.kind === 'tt') {
     badgeEl.textContent = target.scope === 'range' && (target.startDate || target.endDate)
-      ? `📅 ${target.startDate || ''} ~ ${target.endDate || ''}`
+      ? `📅 ${target.startDate || ''} ~ ${target.endDate ? target.endDate : '계속'}`
       : (target.scope === 'week' ? '📅 선택한 주간만' : '🔁 매주 고정');
     periodWrap.classList.remove('hidden');
     document.getElementById('ttEditScopeSel').value = target.scope || 'weekly';
     document.getElementById('ttEditStartDateInp').value = target.startDate || selectedDate;
-    document.getElementById('ttEditEndDateInp').value = target.endDate || selectedDate;
+    const _ttEditNoEnd = (target.scope || 'weekly') === 'range' && !target.endDate;
+    document.getElementById('ttEditNoEndChk').checked = _ttEditNoEnd;
+    document.getElementById('ttEditEndDateInp').value = _ttEditNoEnd ? '' : (target.endDate || '');
+    document.getElementById('ttEditEndDateInp').disabled = _ttEditNoEnd;
     rangeRow.classList.toggle('hidden', (target.scope || 'weekly') !== 'range');
   } else {
     periodWrap.classList.add('hidden');
+    document.getElementById('ttEditNoEndChk').checked = false;
+    document.getElementById('ttEditEndDateInp').disabled = false;
     badgeEl.textContent = target.ds ? `📅 ${target.ds}` : '🔁 매주 반복';
   }
   renderTtEditColors();
@@ -2761,6 +2778,8 @@ function resetSchedForm() {
   document.getElementById('schedRangeWrap').classList.add('hidden');
   document.getElementById('schedStartInput').value = selectedDate;
   document.getElementById('schedEndInput').value = selectedDate;
+  document.getElementById('schedEndInput').disabled = false;
+  document.getElementById('schedNoEndChk').checked = false;
   document.getElementById('cancelSchedEditBtn').classList.add('hidden');
   document.getElementById('saveSchedBtn').textContent = '저장';
   document.getElementById('schedForm').classList.add('hidden');
@@ -2801,7 +2820,19 @@ document.getElementById('schedRepeatSelect').addEventListener('change', e => {
   document.getElementById('schedRangeWrap').classList.toggle('hidden', e.target.value !== 'multi');
   if (e.target.value === 'multi') {
     if (!document.getElementById('schedStartInput').value) document.getElementById('schedStartInput').value = selectedDate;
-    if (!document.getElementById('schedEndInput').value) document.getElementById('schedEndInput').value = selectedDate;
+    const noEnd = document.getElementById('schedNoEndChk').checked;
+    document.getElementById('schedEndInput').disabled = noEnd;
+    if (!noEnd && !document.getElementById('schedEndInput').value) document.getElementById('schedEndInput').value = selectedDate;
+  }
+});
+document.getElementById('schedNoEndChk').addEventListener('change', e => {
+  const endInp = document.getElementById('schedEndInput');
+  if (e.target.checked) {
+    endInp.value = '';
+    endInp.disabled = true;
+  } else {
+    endInp.disabled = false;
+    if (!endInp.value) endInp.value = document.getElementById('schedStartInput').value || selectedDate;
   }
 });
 document.getElementById('saveSchedBtn').addEventListener('click', () => {
@@ -2824,9 +2855,9 @@ document.getElementById('saveSchedBtn').addEventListener('click', () => {
       saveYearlySchedules(getYearlySchedules().map(x => x.id === keepId ? { ...x, title, time, monthDay, note, color } : x));
     } else if (repeat === 'multi') {
       const sDate = document.getElementById('schedStartInput').value || selectedDate;
-      const eDate = document.getElementById('schedEndInput').value || sDate;
-      const startDate = sDate <= eDate ? sDate : eDate;
-      const endDate = sDate <= eDate ? eDate : sDate;
+      const eRaw = document.getElementById('schedNoEndChk').checked ? '' : document.getElementById('schedEndInput').value;
+      const startDate = eRaw && eRaw < sDate ? eRaw : sDate;
+      const endDate = eRaw ? (eRaw < sDate ? sDate : eRaw) : '';
       lsSet('sched:multi', lsGet('sched:multi', []).map(x => x.id === keepId ? { ...x, title, time, startDate, endDate, note, color } : x));
     } else {
       saveOnceSchedules(selectedDate, getOnceSchedules(selectedDate).map(x => x.id === keepId ? { ...x, title, time, note, color } : x));
@@ -2859,9 +2890,9 @@ document.getElementById('saveSchedBtn').addEventListener('click', () => {
       saveYearlySchedules(list);
     } else if (repeat === 'multi') {
       const sDate = document.getElementById('schedStartInput').value || selectedDate;
-      const eDate = document.getElementById('schedEndInput').value || sDate;
-      const startDate = sDate <= eDate ? sDate : eDate;
-      const endDate = sDate <= eDate ? eDate : sDate;
+      const eRaw = document.getElementById('schedNoEndChk').checked ? '' : document.getElementById('schedEndInput').value;
+      const startDate = eRaw && eRaw < sDate ? eRaw : sDate;
+      const endDate = eRaw ? (eRaw < sDate ? sDate : eRaw) : '';
       const list = lsGet('sched:multi', []);
       list.push({ id: keepId || ('smu_' + Date.now()), title, time, startDate, endDate, note, color });
       lsSet('sched:multi', list);
@@ -2918,7 +2949,11 @@ document.getElementById('ttAddToggleBtn').addEventListener('click', () => {
   const open = box.classList.contains('hidden');
   box.classList.toggle('hidden', !open);
   document.getElementById('ttAddToggleBtn').classList.toggle('on', open);
-  if (open) renderTtFormChips();
+  if (open) {
+    document.getElementById('ttNoEndChk').checked = false;
+    document.getElementById('ttEndDateInp').disabled = false;
+    renderTtFormChips();
+  }
 });
 document.getElementById('ttCancelBtn').addEventListener('click', () => {
   document.getElementById('ttAddBox').classList.add('hidden');
@@ -2954,7 +2989,23 @@ document.getElementById('ttEditDelBtn').addEventListener('click', () => {
   renderAll();
 });
 document.getElementById('ttEditScopeSel').addEventListener('change', e => {
-  document.getElementById('ttEditRangeRow').classList.toggle('hidden', e.target.value !== 'range');
+  const isRange = e.target.value === 'range';
+  document.getElementById('ttEditRangeRow').classList.toggle('hidden', !isRange);
+  const noEnd = document.getElementById('ttEditNoEndChk').checked;
+  document.getElementById('ttEditEndDateInp').disabled = isRange && noEnd;
+  if (isRange && !noEnd && !document.getElementById('ttEditEndDateInp').value) {
+    document.getElementById('ttEditEndDateInp').value = document.getElementById('ttEditStartDateInp').value || selectedDate;
+  }
+});
+document.getElementById('ttEditNoEndChk').addEventListener('change', e => {
+  const endInp = document.getElementById('ttEditEndDateInp');
+  if (e.target.checked) {
+    endInp.value = '';
+    endInp.disabled = true;
+  } else {
+    endInp.disabled = false;
+    if (!endInp.value) endInp.value = document.getElementById('ttEditStartDateInp').value || selectedDate;
+  }
 });
 document.getElementById('ttEditSaveBtn').addEventListener('click', () => {
   if (!_ttEditTarget) return;
@@ -2970,7 +3021,8 @@ document.getElementById('ttEditSaveBtn').addEventListener('click', () => {
   if (t.kind === 'tt') {
     const scope = document.getElementById('ttEditScopeSel').value;
     const startDate = scope === 'range' ? document.getElementById('ttEditStartDateInp').value : '';
-    const endDate = scope === 'range' ? document.getElementById('ttEditEndDateInp').value : '';
+    const eRaw = scope === 'range' && !document.getElementById('ttEditNoEndChk').checked ? document.getElementById('ttEditEndDateInp').value : '';
+    const endDate = eRaw && eRaw < startDate ? startDate : eRaw;
     const weekMon = scope === 'week' ? (t.weekMon || getReportWeekDates()[0]) : '';
     saveTtBlocks(getTtBlocks().map(x => x.id === t.id ? { ...x, title, time, note, scope, startDate, endDate, weekMon, color: _ttEditColor } : x));
   } else if (t.kind === 'once') {
@@ -2986,9 +3038,21 @@ document.getElementById('ttScopeSel').addEventListener('change', e => {
   const isRange = e.target.value === 'range';
   const row = document.getElementById('ttRangeRow');
   row.classList.toggle('hidden', !isRange);
+  const noEnd = document.getElementById('ttNoEndChk').checked;
+  document.getElementById('ttEndDateInp').disabled = isRange && noEnd;
   if (isRange) {
     if (!document.getElementById('ttStartDateInp').value) document.getElementById('ttStartDateInp').value = selectedDate;
-    if (!document.getElementById('ttEndDateInp').value) document.getElementById('ttEndDateInp').value = selectedDate;
+    if (!noEnd && !document.getElementById('ttEndDateInp').value) document.getElementById('ttEndDateInp').value = selectedDate;
+  }
+});
+document.getElementById('ttNoEndChk').addEventListener('change', e => {
+  const endInp = document.getElementById('ttEndDateInp');
+  if (e.target.checked) {
+    endInp.value = '';
+    endInp.disabled = true;
+  } else {
+    endInp.disabled = false;
+    if (!endInp.value) endInp.value = document.getElementById('ttStartDateInp').value || selectedDate;
   }
 });
 document.getElementById('ttSaveBtn').addEventListener('click', () => {
@@ -3001,9 +3065,10 @@ document.getElementById('ttSaveBtn').addEventListener('click', () => {
   const time = `${sT}-${eT}`;
   const scope = document.getElementById('ttScopeSel').value;
   const startDate = scope === 'range' ? document.getElementById('ttStartDateInp').value : '';
-  const endDate = scope === 'range' ? document.getElementById('ttEndDateInp').value : '';
+  const eRaw = scope === 'range' && !document.getElementById('ttNoEndChk').checked ? document.getElementById('ttEndDateInp').value : '';
+  const endDate = eRaw && eRaw < startDate ? startDate : eRaw;
   if (!title || !parseTimeRangeMin(time)) return alert('이름과 시간을 선택해 주세요');
-  if (scope === 'range' && (!startDate || !endDate || endDate < startDate)) return alert('시작일과 종료일을 올바르게 지정해 주세요');
+  if (scope === 'range' && (!startDate || (endDate && endDate < startDate))) return alert('시작일과 종료일을 올바르게 지정해 주세요');
   const weekMon = getReportWeekDates()[0];
   const list = getTtBlocks();
   list.push({
@@ -3021,6 +3086,9 @@ document.getElementById('ttSaveBtn').addEventListener('click', () => {
   saveTtBlocks(list);
   document.getElementById('ttTitleInp').value = '';
   document.getElementById('ttNoteInp').value = '';
+  document.getElementById('ttEndDateInp').value = '';
+  document.getElementById('ttEndDateInp').disabled = false;
+  document.getElementById('ttNoEndChk').checked = false;
   document.getElementById('ttAddBox').classList.add('hidden');
   document.getElementById('ttAddToggleBtn').classList.remove('on');
   renderTimetableGrid();
