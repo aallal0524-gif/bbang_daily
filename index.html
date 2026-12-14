@@ -660,18 +660,18 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .cal-pill-class { background: #039be5; color: #ffffff; }
-  .cal-pill-soon { background: #f6bf26; color: #1f2937; }
-  .cal-pill-sched { background: #0b8043; color: #ffffff; }
-  .cal-pill-dl { background: #e67c73; color: #ffffff; }
-  .cal-pill-pink { background: #e67c73; color: #ffffff; }
-  .cal-pill-orange { background: #f4511e; color: #ffffff; }
-  .cal-pill-purple { background: #8e24aa; color: #ffffff; }
-  .cal-pill-lavender { background: #7986cb; color: #ffffff; }
-  .cal-pill-slate { background: #616161; color: #ffffff; }
-  .cal-pill-teal { background: #33b679; color: #ffffff; }
-  .cal-pill-holiday { background: #d50000; color: #ffffff; }
-  .cal-pill-todo { background: #2952cc; color: #ffffff; }
+  .cal-pill-class { background: #e0f2fe; color: #075985; border-left: 3px solid #38bdf8; }
+  .cal-pill-soon { background: #fef3c7; color: #92400e; border-left: 3px solid #fbbf24; }
+  .cal-pill-sched { background: #dcfce7; color: #166534; border-left: 3px solid #4ade80; }
+  .cal-pill-dl { background: #fce7f3; color: #9d174d; border-left: 3px solid #f472b6; }
+  .cal-pill-pink { background: #fce7f3; color: #9d174d; border-left: 3px solid #f472b6; }
+  .cal-pill-orange { background: #ffedd5; color: #9a3412; border-left: 3px solid #fb923c; }
+  .cal-pill-purple { background: #f3e8ff; color: #6b21a8; border-left: 3px solid #c084fc; }
+  .cal-pill-lavender { background: #e0e7ff; color: #3730a3; border-left: 3px solid #818cf8; }
+  .cal-pill-slate { background: #f1f5f9; color: #334155; border-left: 3px solid #94a3b8; }
+  .cal-pill-teal { background: #ccfbf1; color: #115e59; border-left: 3px solid #2dd4bf; }
+  .cal-pill-holiday { background: #fde2e2; color: #991b1b; border-left: 3px solid #f87171; }
+  .cal-pill-todo { background: #dbeafe; color: #1e40af; border-left: 3px solid #60a5fa; }
   .cal-cell.is-holiday .cal-num, .cal-cell.is-sun .cal-num { color: var(--rose); }
   .cal-cell.is-today .cal-num { color: #fff !important; }
   .cal-more {
@@ -1926,17 +1926,17 @@ let ttShowAll = false;
 let _ttSelectedColor = 'peacock';
 let _ttSelectedDows = [1];
 const TT_COLOR_STYLES = {
-  rose: { bg: '#fee2e2', bd: '#fca5a5', tx: '#991b1b', hex: '#d50000' },
-  pink: { bg: '#fce7f3', bd: '#f9a8d4', tx: '#9d174d', hex: '#e67c73' },
-  orange: { bg: '#ffedd5', bd: '#fdba74', tx: '#9a3412', hex: '#f4511e' },
-  amber: { bg: '#fef3c7', bd: '#fcd34d', tx: '#92400e', hex: '#f6bf26' },
-  green: { bg: '#dcfce7', bd: '#86efac', tx: '#166534', hex: '#0b8043' },
-  teal: { bg: '#d1fae5', bd: '#6ee7b7', tx: '#065f46', hex: '#33b679' },
-  accent: { bg: '#dbeafe', bd: '#93c5fd', tx: '#1e40af', hex: '#039be5' },
-  peacock: { bg: '#cffafe', bd: '#67e8f9', tx: '#155e75', hex: '#039be5' },
-  indigo: { bg: '#e0e7ff', bd: '#a5b4fc', tx: '#3730a3', hex: '#3f51b5' },
-  purple: { bg: '#f3e8ff', bd: '#d8b4fe', tx: '#6b21a8', hex: '#8e24aa' },
-  slate: { bg: '#e2e8f0', bd: '#cbd5e1', tx: '#334155', hex: '#616161' }
+  rose: { bg: '#fde2e2', bd: '#fca5a5', tx: '#991b1b', hex: '#f87171' },
+  pink: { bg: '#fce7f3', bd: '#f9a8d4', tx: '#9d174d', hex: '#f472b6' },
+  orange: { bg: '#ffedd5', bd: '#fdba74', tx: '#9a3412', hex: '#fb923c' },
+  amber: { bg: '#fef3c7', bd: '#fcd34d', tx: '#92400e', hex: '#fbbf24' },
+  green: { bg: '#dcfce7', bd: '#86efac', tx: '#166534', hex: '#4ade80' },
+  teal: { bg: '#ccfbf1', bd: '#5eead4', tx: '#115e59', hex: '#2dd4bf' },
+  accent: { bg: '#e0f2fe', bd: '#7dd3fc', tx: '#075985', hex: '#38bdf8' },
+  peacock: { bg: '#cffafe', bd: '#67e8f9', tx: '#155e75', hex: '#22d3ee' },
+  indigo: { bg: '#dbeafe', bd: '#93c5fd', tx: '#1e40af', hex: '#60a5fa' },
+  purple: { bg: '#f3e8ff', bd: '#d8b4fe', tx: '#6b21a8', hex: '#c084fc' },
+  slate: { bg: '#f1f5f9', bd: '#cbd5e1', tx: '#334155', hex: '#94a3b8' }
 };
 function getTtBlocks() {
   return lsGet('ttBlocks', []);
@@ -2247,17 +2247,17 @@ const CAL_COLOR_CSS = {
   slate: 'cal-pill-slate'
 };
 const CAL_COLOR_CHOICES = [
-  { id: 'rose', hex: '#d50000', title: '토마토' },
-  { id: 'pink', hex: '#e67c73', title: '플라밍고' },
-  { id: 'orange', hex: '#f4511e', title: '탠저린' },
-  { id: 'amber', hex: '#f6bf26', title: '바나나' },
-  { id: 'teal', hex: '#33b679', title: '세이지' },
-  { id: 'green', hex: '#0b8043', title: '바질' },
-  { id: 'accent', hex: '#039be5', title: '피콕' },
-  { id: 'indigo', hex: '#3f51b5', title: '블루베리' },
-  { id: 'lavender', hex: '#7986cb', title: '라벤더' },
-  { id: 'purple', hex: '#8e24aa', title: '그레이프' },
-  { id: 'slate', hex: '#616161', title: '그래파이트' }
+  { id: 'rose', hex: '#f87171', title: '토마토' },
+  { id: 'pink', hex: '#f472b6', title: '플라밍고' },
+  { id: 'orange', hex: '#fb923c', title: '탠저린' },
+  { id: 'amber', hex: '#fbbf24', title: '바나나' },
+  { id: 'teal', hex: '#2dd4bf', title: '세이지' },
+  { id: 'green', hex: '#4ade80', title: '바질' },
+  { id: 'accent', hex: '#38bdf8', title: '피콕' },
+  { id: 'indigo', hex: '#60a5fa', title: '블루베리' },
+  { id: 'lavender', hex: '#818cf8', title: '라벤더' },
+  { id: 'purple', hex: '#c084fc', title: '그레이프' },
+  { id: 'slate', hex: '#94a3b8', title: '그래파이트' }
 ];
 function isFamilySched(item) {
   return /(忌日|기일|생신|생일|가족|제사|명절)/.test(String(item?.title || '') + ' ' + String(item?.note || ''));
