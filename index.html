@@ -1892,7 +1892,7 @@ async function sbDeleteKey(key) {
   } catch (e) { setSyncBadge('⚠️'); }
 }
 let _syncInFlight = false;
-async function syncFromCloud() {
+async function syncFromCloud(skipRender) {
   if (_syncInFlight) return false;
   _syncInFlight = true;
   try {
@@ -1942,7 +1942,7 @@ async function syncFromCloud() {
       }
     }
     setSyncBadge('☁️');
-    renderAll();
+    if (!skipRender) renderAll();
     _syncInFlight = false;
     return true;
   } catch (e) {
@@ -4330,6 +4330,13 @@ function culAutogrow(t) {
   t.style.height = 'auto';
   t.style.height = (t.scrollHeight || 34) + 'px';
 }
+/* 감상 카드 안 문구 입력창이 열려 있으면 정기 동기화가 화면을 다시 그리지 않게 한다 */
+function culInlineBusy() {
+  if (_culQDelArm) return true;
+  if (Object.keys(_culQOpen).some(k => _culQOpen[k])) return true;
+  if (Object.keys(_culQEdit).some(k => _culQEdit[k])) return true;
+  return false;
+}
 
 /* 감상 작성·수정 폼의 문구 칸 */
 function culReadFormRows() {
@@ -4909,8 +4916,8 @@ document.getElementById('syncBtn').addEventListener('click', () => syncFromCloud
   await syncFromCloud();
   carryOverPastTodos();
   renderAll();
-  setInterval(() => { if (!document.hidden) syncFromCloud(); }, 15000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncFromCloud(); });
+  setInterval(() => { if (!document.hidden) syncFromCloud(culInlineBusy()); }, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncFromCloud(culInlineBusy()); });
 })();
 </script>
 </body>
