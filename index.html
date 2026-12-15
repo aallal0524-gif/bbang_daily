@@ -4309,12 +4309,17 @@ function culCat(id) { return CULTURE_CATS.find(c => c.id === id) || CULTURE_CATS
 /* 💬 한 작품 안의 문구(대사) 여러 개 — quotes가 없는 예전 기록도 그대로 동작 */
 function culQuotes(c) {
   const q = c && Array.isArray(c.quotes) ? c.quotes : [];
-  return q.filter(x => x && typeof x.text === 'string' && x.text.trim()).map(x => ({
-    id: x.id || ('q_' + Math.random().toString(36).slice(2, 8)),
-    text: String(x.text),
-    page: x.page ? String(x.page) : '',
-    addedAt: Number(x.addedAt) || 0
-  }));
+  const out = [];
+  q.forEach((x, i) => {
+    if (!x || typeof x.text !== 'string' || !x.text.trim()) return;
+    out.push({
+      id: x.id || ('q_leg' + i),
+      text: String(x.text),
+      page: x.page ? String(x.page) : '',
+      addedAt: Number(x.addedAt) || 0
+    });
+  });
+  return out;
 }
 function culNewQuoteId() { return 'q_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
 function culSetQuotes(culId, quotes) {
@@ -4366,7 +4371,7 @@ function culRenderFormRows(rows, focusId) {
       culAutogrow(t);
       t.addEventListener('input', () => { culAutogrow(t); culUpdateFormQuoteCount(); });
       t.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && !e.shiftKey) {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
           e.preventDefault();
           const id = t.closest('[data-qrow]').dataset.qrow;
           const next = culReadFormRows();
