@@ -1037,6 +1037,10 @@
   .chip-row { display: flex; gap: 5px; flex-wrap: wrap; }
   .chip-row.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .chip-row.scroll::-webkit-scrollbar { display: none; }
+  #toQuarterChips {
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+  }
   .chip-sel {
     border: 1px solid var(--border);
     background: var(--surface);
@@ -3601,7 +3605,7 @@ function renderAttendanceToday() {
       <span class="att-ico">🏢</span>
       <span class="att-main">
         <span class="att-title">출근 완료</span>
-        <span class="att-sub">누르면 지금 시각으로 오늘 출근이 기록돼요</span>
+        <span class="att-sub">누르면 지금 시각으로 기록돼요</span>
       </span>
       <span class="att-tapbadge">누르기</span>
     </button>`;
@@ -3618,7 +3622,7 @@ function renderAttendanceToday() {
     <span class="att-ico">✅</span>
     <span class="att-main">
       <span class="att-title">출근 완료 (${escapeHtml(rec.time || '--:--')})</span>
-      <span class="att-sub">${rec.memo ? escapeHtml(rec.memo) : '오늘 출근 기록됨 · 오른쪽에서 수정할 수 있어요'}</span>
+      <span class="att-sub">${rec.memo ? escapeHtml(rec.memo) : '오늘 출근 기록됨'}</span>
     </span>
     <span style="display:flex; gap:4px; align-items:center;">
       <button type="button" class="mini-act" id="attTodayEditBtn">✏️ 수정</button>
