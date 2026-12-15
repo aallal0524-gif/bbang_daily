@@ -1,7 +1,7 @@
 {
   "id": "/bbang_daily/",
-  "name": "빵거니 일상업무",
-  "short_name": "일상업무",
+  "name": "빵일상",
+  "short_name": "빵일상",
   "start_url": "/bbang_daily/",
   "scope": "/bbang_daily/",
   "display": "standalone",
