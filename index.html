@@ -5205,13 +5205,59 @@ function initRecordsUI() {
   document.addEventListener('keydown', e => {
     const lb = document.getElementById('culLightbox');
     if (!lb || lb.classList.contains('hidden')) return;
-    if (e.key === 'Escape') closeCulLightbox();
-    else if (e.key === 'ArrowLeft') culLightboxStep(-1);
+    if (e.key === 'ArrowLeft') culLightboxStep(-1);
     else if (e.key === 'ArrowRight') culLightboxStep(1);
   });
 }
 
 initRecordsUI();
+
+// PC에서 Esc 키를 누르면 열려 있는 팝업·입력창을 취소 버튼과 똑같이 닫는다.
+// 위에 떠 있는 것부터 하나씩 닫고, 닫을 게 없으면 아무것도 하지 않는다.
+function escCloseTopLayer() {
+  const shown = id => {
+    const el = document.getElementById(id);
+    return !!el && !el.classList.contains('hidden');
+  };
+  const hide = id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  };
+  // 1) 사진 크게 보기(라이트박스)
+  if (shown('culLightbox')) { closeCulLightbox(); return true; }
+  // 2) 감상 폼 안의 사진 주소 입력줄 → 3) 감상 폼
+  if (shown('culPhotoUrlRow')) { hide('culPhotoUrlRow'); return true; }
+  if (shown('culForm')) { closeCulForm(); return true; }
+  // 4) 일기 폼
+  if (shown('diaryForm')) { closeDiaryForm(); return true; }
+  // 5) 시간차 — 부여시간 수정 → 사용 내역 추가/수정
+  if (shown('toQuotaForm')) {
+    hide('toQuotaForm');
+    document.getElementById('toQuotaToggle').classList.remove('on');
+    return true;
+  }
+  if (shown('toForm')) { closeToForm(); return true; }
+  // 6) 출근 기록 추가/수정, 오늘 출근 수정
+  if (shown('attForm')) { closeAttForm(); return true; }
+  if (shown('attTodayEdit')) { hide('attTodayEdit'); return true; }
+  // 7) 시간표 일정 수정 → 시간표 추가
+  if (shown('ttEditBox')) { hide('ttEditBox'); _ttEditTarget = null; return true; }
+  if (shown('ttAddBox')) {
+    hide('ttAddBox');
+    document.getElementById('ttAddToggleBtn').classList.remove('on');
+    return true;
+  }
+  // 8) 달력에서 일정 추가
+  if (shown('calQuickAddForm')) { hide('calQuickAddForm'); return true; }
+  // 9) 오늘 탭 일정 추가/수정
+  if (shown('schedForm')) { resetSchedForm(); return true; }
+  return false;
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.isComposing) return;
+  if (escCloseTopLayer()) e.preventDefault();
+});
 
 const TAB_VIEWS = { today: 'viewToday', calendar: 'viewCalendar', exams: 'viewExams', deadlines: 'viewDeadlines', weekly: 'viewWeekly', records: 'viewRecords' };
 function switchTab(tab) {
