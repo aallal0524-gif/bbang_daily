@@ -1193,6 +1193,130 @@
     align-self: flex-start;
   }
   .cq-hint { font-size: 10.5px; color: var(--text-sub); line-height: 1.5; }
+
+  /* 🖼 감상 기록 사진(표지·포스터·티켓) */
+  .cul-media { display: flex; align-items: flex-start; gap: 9px; margin-top: 6px; }
+  .cul-media-main { flex: 1; min-width: 0; }
+  .cul-media-main .cul-meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .cul-thumb {
+    flex: 0 0 auto;
+    width: 76px;
+    height: 76px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--surface);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+    overflow: hidden;
+    cursor: zoom-in;
+    display: block;
+  }
+  .cul-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .cul-thumb:active { transform: scale(0.97); }
+  /* 작성·수정 폼의 사진 칸 */
+  .cul-photo-edit {
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    padding: 7px 8px 8px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .cul-photo-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px; font-weight: 800; color: var(--text-sub); }
+  .cul-photo-head .cul-photo-size { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 800; color: var(--accent-text); }
+  .cul-photo-add {
+    width: 100%;
+    border: none;
+    background: var(--surface-2);
+    color: var(--accent-text);
+    border-radius: 10px;
+    padding: 11px 8px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .cul-photo-add:active { background: var(--accent-soft); }
+  .cul-photo-has { display: flex; align-items: center; gap: 9px; }
+  .cul-photo-prev { width: 66px; height: 66px; flex: 0 0 auto; border-radius: 11px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-2); }
+  .cul-photo-prev img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .cul-photo-acts { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .cul-photo-hint { font-size: 10.5px; color: var(--text-sub); line-height: 1.5; }
+  .cul-photo-linkrow { display: flex; }
+  .cul-linkbtn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .cul-photo-urlrow { display: flex; gap: 5px; align-items: center; }
+  .cul-photo-urlrow .input { flex: 1; min-width: 0; padding: 7px 9px; border-radius: 9px; font-size: 12px; }
+  .cul-photo-msg { font-size: 10.5px; line-height: 1.5; font-weight: 700; }
+  .cul-photo-msg.err { color: var(--rose); }
+  .cul-photo-msg.ok { color: var(--green); }
+  /* 사진 크게 보기 */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(8, 12, 20, 0.88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .lightbox img { max-width: 100%; max-height: 84vh; border-radius: 14px; object-fit: contain; box-shadow: 0 14px 44px rgba(0, 0, 0, 0.55); }
+  .lb-close {
+    position: absolute;
+    top: calc(14px + env(safe-area-inset-top));
+    right: 14px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-size: 16px;
+    line-height: 1;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .lb-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    font-size: 18px;
+    line-height: 1;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .lb-nav.prev { left: 12px; }
+  .lb-nav.next { right: 12px; }
+  .lb-cap {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    text-align: center;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    padding: 0 20px;
+  }
   .q-meter { height: 11px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; margin: 10px 0 6px; }
   .q-meter-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #34d399); transition: width 0.35s ease; }
   .q-meter-fill.full { background: linear-gradient(90deg, #fbbf24, #fb923c); }
@@ -1690,6 +1814,17 @@
             <input class="input" id="culTitleInput" placeholder="작품명">
             <input class="input" type="date" id="culDateInput">
           </div>
+          <div class="cul-photo-edit">
+            <div class="cul-photo-head"><span>🖼 사진</span><span class="cul-photo-size" id="culPhotoSize">없음</span></div>
+            <div id="culPhotoBox"></div>
+            <input type="file" id="culPhotoInput" accept="image/*" class="hidden">
+            <div class="cul-photo-linkrow"><button type="button" class="cul-linkbtn" id="culPhotoUrlToggle">🔗 이미지 링크로 추가</button></div>
+            <div class="cul-photo-urlrow hidden" id="culPhotoUrlRow">
+              <input class="input" id="culPhotoUrlInput" placeholder="https://… 이미지 주소">
+              <button type="button" class="mini-act" id="culPhotoUrlApply">넣기</button>
+            </div>
+            <div class="cul-photo-msg hidden" id="culPhotoMsg"></div>
+          </div>
           <div style="display:flex; align-items:center; gap:8px;">
             <span style="font-size:11.5px; color:var(--text-sub); font-weight:700;">별점</span>
             <div class="stars" id="culStars"></div>
@@ -1712,6 +1847,14 @@
       </div>
     </div>
   </section>
+</div>
+
+<div id="culLightbox" class="lightbox hidden" role="dialog" aria-label="사진 크게 보기">
+  <button type="button" class="lb-close" id="culLightboxClose" aria-label="닫기">✕</button>
+  <button type="button" class="lb-nav prev" id="culLightboxPrev" aria-label="이전 사진">‹</button>
+  <img id="culLightboxImg" alt="감상 사진">
+  <button type="button" class="lb-nav next" id="culLightboxNext" aria-label="다음 사진">›</button>
+  <div class="lb-cap" id="culLightboxCap"></div>
 </div>
 
 <nav class="tabbar">
@@ -3665,6 +3808,10 @@ let _culDelArm = null;
 let _culCat = 'book';
 let _culFilter = 'all';
 let _culRating = 0;
+let _culPhoto = '';          // 작성·수정 폼에 올라온 사진 (압축된 data URL)
+let _culPhotoBusy = false;   // 사진을 불러오는 중
+let _culLbList = [];         // 라이트박스에 넘겨 줄 사진 목록 [{ src, title }]
+let _culLbAt = 0;
 let _culQuoteRows = [];      // 감상 폼의 문구 칸들 [{ id, text, page }]
 let _culQOpen = {};         // 카드 안 인라인 '문구 추가' 입력창이 열린 감상 id
 let _culQEdit = {};         // 카드 안에서 수정 중인 문구: 감상 id -> quote id
@@ -4335,6 +4482,193 @@ function culAutogrow(t) {
   t.style.height = 'auto';
   t.style.height = (t.scrollHeight || 34) + 'px';
 }
+
+/* ---------- 🖼 감상 사진 (표지·포스터·티켓) ---------- */
+const CUL_PHOTO_MAX_W = 600;      // 가로 최대 600px
+const CUL_PHOTO_MAX_H = 900;      // 세로 최대 900px (포스터 비율)
+const CUL_PHOTO_MAX_LEN = 220000; // data URL 길이 상한(약 165KB)
+const CUL_PHOTO_QUALITY = 0.72;
+
+function culHasPhoto(v) {
+  return typeof v === 'string' && /^(data:image\/|https?:\/\/|blob:)/i.test(v.trim());
+}
+function culPhotoSizeText(dataUrl) {
+  if (!dataUrl) return '';
+  const bytes = Math.round((String(dataUrl).length * 3) / 4);
+  if (bytes >= 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + 'MB';
+  return Math.max(1, Math.round(bytes / 1024)) + 'KB';
+}
+/* 이미지(파일·링크)를 캔버스로 줄여 JPEG data URL로 만든다 */
+function culImgToJpeg(img) {
+  const w0 = img.naturalWidth || img.width || 0;
+  const h0 = img.naturalHeight || img.height || 0;
+  if (!w0 || !h0) return '';
+  let scale = Math.min(1, CUL_PHOTO_MAX_W / w0, CUL_PHOTO_MAX_H / h0);
+  let out = '';
+  for (let i = 0; i < 4; i++) {
+    const cw = Math.max(1, Math.round(w0 * scale));
+    const ch = Math.max(1, Math.round(h0 * scale));
+    const cv = document.createElement('canvas');
+    cv.width = cw;
+    cv.height = ch;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return '';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, cw, ch);
+    try {
+      ctx.drawImage(img, 0, 0, cw, ch);
+      out = cv.toDataURL('image/jpeg', CUL_PHOTO_QUALITY);
+    } catch (e) {
+      return ''; // 다른 사이트 사진은 보안 때문에 캔버스에 담을 수 없음
+    }
+    if (out.length <= CUL_PHOTO_MAX_LEN) return out;
+    scale *= 0.72;
+  }
+  return out.length <= CUL_PHOTO_MAX_LEN * 1.6 ? out : '';
+}
+function culReadImageSrc(src, done, isObjectUrl) {
+  const img = new Image();
+  if (!isObjectUrl) img.crossOrigin = 'anonymous';
+  img.onload = () => { if (isObjectUrl) { try { URL.revokeObjectURL(src); } catch {} } done(img); };
+  img.onerror = () => { if (isObjectUrl) { try { URL.revokeObjectURL(src); } catch {} } done(null); };
+  img.src = src;
+}
+function culLoadImageFile(file, done) {
+  let settled = false;
+  const finish = v => { if (!settled) { settled = true; done(v); } };
+  if (window.createImageBitmap) {
+    try {
+      createImageBitmap(file, { imageOrientation: 'from-image' })
+        .then(bmp => finish(bmp))
+        .catch(() => culReadImageSrc(URL.createObjectURL(file), finish, true));
+      return;
+    } catch (e) { /* 아래 방식으로 */ }
+  }
+  culReadImageSrc(URL.createObjectURL(file), finish, true);
+}
+function culPhotoSay(msg, kind) {
+  const el = document.getElementById('culPhotoMsg');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.className = 'cul-photo-msg' + (msg ? ' ' + (kind || '') : ' hidden');
+}
+function culSetFormPhoto(v) {
+  _culPhoto = culHasPhoto(v) ? String(v) : '';
+  renderCulPhotoBox();
+}
+function culOpenPhotoPicker() {
+  const inp = document.getElementById('culPhotoInput');
+  if (inp) { try { inp.click(); } catch {} }
+}
+function renderCulPhotoBox() {
+  const box = document.getElementById('culPhotoBox');
+  const sizeEl = document.getElementById('culPhotoSize');
+  if (sizeEl) sizeEl.textContent = _culPhoto ? culPhotoSizeText(_culPhoto) : '압축 · 가로 600px';
+  if (!box) return;
+  if (_culPhotoBusy) {
+    box.innerHTML = `<div class="cul-photo-hint">사진을 불러오는 중…</div>`;
+    return;
+  }
+  if (!_culPhoto) {
+    box.innerHTML = `<button type="button" class="cul-photo-add" id="culPhotoAddBtn">📷 사진 추가 · 탭해서 고르기</button>`;
+    const addBtn = document.getElementById('culPhotoAddBtn');
+    if (addBtn) addBtn.addEventListener('click', culOpenPhotoPicker);
+    return;
+  }
+  box.innerHTML = `<div class="cul-photo-has">
+    <button type="button" class="cul-photo-prev" id="culPhotoPrevBtn" aria-label="사진 크게 보기" style="padding:0;cursor:zoom-in;"><img src="${escapeHtml(_culPhoto)}" alt="첨부한 사진"></button>
+    <div class="cul-photo-acts">
+      <button type="button" class="mini-act" id="culPhotoChangeBtn">사진 바꾸기</button>
+      <button type="button" class="mini-act arm" id="culPhotoRemoveBtn">✕ 삭제</button>
+      <span class="cul-photo-hint">탭하면 크게 보기</span>
+    </div>
+  </div>`;
+  const chg = document.getElementById('culPhotoChangeBtn');
+  if (chg) chg.addEventListener('click', culOpenPhotoPicker);
+  const del = document.getElementById('culPhotoRemoveBtn');
+  if (del) del.addEventListener('click', () => { culSetFormPhoto(''); culPhotoSay(''); });
+  const prev = document.getElementById('culPhotoPrevBtn');
+  if (prev) prev.addEventListener('click', () => openCulLightbox([{ id: 'form', src: _culPhoto, title: '' }], 0));
+}
+function culApplyPhotoFile(file) {
+  if (!file) return;
+  if (!/^image\//.test(file.type || '')) { culPhotoSay('사진 파일만 넣을 수 있어요.', 'err'); return; }
+  if (file.size > 25 * 1024 * 1024) { culPhotoSay('사진이 너무 커요 · 25MB 이하로 골라 주세요.', 'err'); return; }
+  culPhotoSay('');
+  _culPhotoBusy = true;
+  renderCulPhotoBox();
+  culLoadImageFile(file, img => {
+    const data = img ? culImgToJpeg(img) : '';
+    _culPhotoBusy = false;
+    if (!data) {
+      culPhotoSay('사진을 읽지 못했어요. 다른 사진으로 해 보세요.', 'err');
+      renderCulPhotoBox();
+      return;
+    }
+    culSetFormPhoto(data);
+    const row = document.getElementById('culPhotoUrlRow');
+    if (row) row.classList.add('hidden');
+  });
+}
+function culApplyPhotoUrl(raw) {
+  const url = (raw || '').trim();
+  const inp = document.getElementById('culPhotoUrlInput');
+  if (!url) { flashInput(inp); return; }
+  if (!/^(https?:\/\/|data:image\/)/i.test(url)) { culPhotoSay('http로 시작하는 이미지 주소를 넣어 주세요.', 'err'); return; }
+  culPhotoSay('');
+  _culPhotoBusy = true;
+  renderCulPhotoBox();
+  culReadImageSrc(url, img => {
+    const data = img ? culImgToJpeg(img) : '';
+    _culPhotoBusy = false;
+    if (!data) {
+      culPhotoSay('이 주소는 사진으로 저장할 수 없어요(사이트 보안 제한). 사진 파일로 골라 주세요.', 'err');
+      renderCulPhotoBox();
+      return;
+    }
+    culSetFormPhoto(data);
+    culPhotoSay('사진을 넣었어요.', 'ok');
+    const row = document.getElementById('culPhotoUrlRow');
+    if (row) row.classList.add('hidden');
+    if (inp) inp.value = '';
+  });
+}
+
+/* 사진 크게 보기 (좌우로 넘기기) */
+function openCulLightbox(list, at) {
+  _culLbList = (list || []).filter(x => x && x.src);
+  if (!_culLbList.length) return;
+  _culLbAt = Math.max(0, Math.min(_culLbList.length - 1, Number(at) || 0));
+  const lb = document.getElementById('culLightbox');
+  const img = document.getElementById('culLightboxImg');
+  if (!lb || !img) return;
+  culLbShow();
+  lb.classList.remove('hidden');
+}
+function culLbShow() {
+  const cur = _culLbList[_culLbAt];
+  if (!cur) return;
+  const img = document.getElementById('culLightboxImg');
+  const cap = document.getElementById('culLightboxCap');
+  const many = _culLbList.length > 1;
+  if (img) img.src = cur.src;
+  if (cap) cap.textContent = cur.title ? `${cur.title}${many ? ` · ${_culLbAt + 1}/${_culLbList.length}` : ''}` : (many ? `${_culLbAt + 1}/${_culLbList.length}` : '');
+  const prev = document.getElementById('culLightboxPrev');
+  const next = document.getElementById('culLightboxNext');
+  if (prev) prev.classList.toggle('hidden', !many);
+  if (next) next.classList.toggle('hidden', !many);
+}
+function culLightboxStep(d) {
+  if (_culLbList.length < 2) return;
+  _culLbAt = (_culLbAt + d + _culLbList.length) % _culLbList.length;
+  culLbShow();
+}
+function closeCulLightbox() {
+  const lb = document.getElementById('culLightbox');
+  if (lb) lb.classList.add('hidden');
+  const img = document.getElementById('culLightboxImg');
+  if (img) img.removeAttribute('src');
+}
 /* 감상 카드 안 문구 입력창이 열려 있으면 정기 동기화가 화면을 다시 그리지 않게 한다 */
 function culInlineBusy() {
   if (_culQDelArm) return true;
@@ -4469,6 +4803,7 @@ function renderCulList() {
     const cat = culCat(c.category);
     const arm = _culDelArm === c.id;
     const quotes = culQuotes(c);
+    const photo = culHasPhoto(c.photo) ? String(c.photo) : '';
     const qEditId = _culQEdit[c.id] || null;
     const qFormOpen = !!_culQOpen[c.id] || !!qEditId;
     return `<div class="rec-item">
@@ -4480,11 +4815,16 @@ function renderCulList() {
           <button type="button" class="mini-act ${arm ? 'arm' : ''}" data-cul-del="${c.id}">${arm ? '삭제?' : '🗑'}</button>
         </span>
       </div>
-      <div style="display:flex; align-items:center; gap:7px; margin-top:4px; flex-wrap:wrap;">
-        <span class="rec-item-date">${dateLabel(c.date)}</span>
-        ${starsRO(c.rating)}
+      <div class="cul-media">
+        ${photo ? `<button type="button" class="cul-thumb" data-cul-photo="${c.id}" aria-label="사진 크게 보기"><img src="${escapeHtml(photo)}" alt="" loading="lazy" onerror="this.style.display='none'"></button>` : ''}
+        <div class="cul-media-main">
+          <div class="cul-meta">
+            <span class="rec-item-date">${dateLabel(c.date)}</span>
+            ${starsRO(c.rating)}
+          </div>
+          ${c.review ? `<div class="rec-item-body">${escapeHtml(c.review)}</div>` : ''}
+        </div>
       </div>
-      ${c.review ? `<div class="rec-item-body">${escapeHtml(c.review)}</div>` : ''}
       ${quotes.length ? `<div class="cul-quotes">
         <div class="cul-quotes-head"><span>💬 마음에 드는 문구</span><span class="cq-count">${quotes.length}개</span></div>
         ${quotes.map(q => {
@@ -4509,6 +4849,12 @@ function renderCulList() {
   box.querySelectorAll('[data-cul-edit]').forEach(b => b.addEventListener('click', () => {
     const entry = getCulture().find(c => c.id === b.dataset.culEdit);
     if (entry) openCulForm(entry);
+  }));
+  // 카드 사진 크게 보기 — 이 목록에 보이는 사진들을 좌우로 넘길 수 있게
+  const lbList = list.filter(c => culHasPhoto(c.photo)).map(c => ({ id: c.id, src: String(c.photo), title: c.title || '' }));
+  box.querySelectorAll('[data-cul-photo]').forEach(b => b.addEventListener('click', () => {
+    const at = lbList.findIndex(x => x.id === b.dataset.culPhoto);
+    if (at >= 0) openCulLightbox(lbList, at);
   }));
   box.querySelectorAll('[data-cul-del]').forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.culDel;
@@ -4641,6 +4987,14 @@ function openCulForm(entry) {
   document.getElementById('culTitleInput').value = entry ? (entry.title || '') : '';
   document.getElementById('culDateInput').value = entry ? (entry.date || todayStr()) : todayStr();
   document.getElementById('culReviewInput').value = entry ? (entry.review || '') : '';
+  _culPhoto = entry && culHasPhoto(entry.photo) ? String(entry.photo) : '';
+  _culPhotoBusy = false;
+  culPhotoSay('');
+  renderCulPhotoBox();
+  const urlRow = document.getElementById('culPhotoUrlRow');
+  if (urlRow) urlRow.classList.add('hidden');
+  const urlInp = document.getElementById('culPhotoUrlInput');
+  if (urlInp) urlInp.value = '';
   const qs = entry ? culQuotes(entry) : [];
   culRenderFormRows(qs.length
     ? qs.map(q => ({ id: q.id, text: q.text, page: q.page }))
@@ -4651,6 +5005,9 @@ function openCulForm(entry) {
 }
 function closeCulForm() {
   _culEditId = null;
+  _culPhoto = '';
+  _culPhotoBusy = false;
+  culPhotoSay('');
   const f = document.getElementById('culForm');
   if (f) f.classList.add('hidden');
   const tg = document.getElementById('culAddToggle');
@@ -4676,9 +5033,9 @@ function saveCulEntry() {
   })).filter(q => q.text);
   if (_culEditId) {
     const i = list.findIndex(c => c.id === _culEditId);
-    if (i >= 0) list[i] = Object.assign({}, list[i], { category: _culCat, title, date, rating: _culRating, review, quotes, updated: Date.now() });
+    if (i >= 0) list[i] = Object.assign({}, list[i], { category: _culCat, title, date, rating: _culRating, review, quotes, photo: _culPhoto || '', updated: Date.now() });
   } else {
-    list.push({ id: 'cu_' + Date.now(), category: _culCat, title, date, rating: _culRating, review, quotes, created: Date.now(), updated: Date.now() });
+    list.push({ id: 'cu_' + Date.now(), category: _culCat, title, date, rating: _culRating, review, quotes, photo: _culPhoto || '', created: Date.now(), updated: Date.now() });
   }
   saveCulture(list);
   closeCulForm();
@@ -4812,6 +5169,46 @@ function initRecordsUI() {
   document.getElementById('culSaveBtn').addEventListener('click', saveCulEntry);
   document.getElementById('culQuoteAddBtn').addEventListener('click', culAddFormRow);
   document.getElementById('culStarClear').addEventListener('click', () => { _culRating = 0; renderCulStars(); });
+
+  // 감상 사진: 파일 고르기 · 링크로 넣기 · 크게 보기
+  document.getElementById('culPhotoInput').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    culApplyPhotoFile(file);
+  });
+  document.getElementById('culPhotoUrlToggle').addEventListener('click', () => {
+    const row = document.getElementById('culPhotoUrlRow');
+    if (!row) return;
+    const opening = row.classList.contains('hidden');
+    row.classList.toggle('hidden', !opening);
+    if (opening) {
+      const inp = document.getElementById('culPhotoUrlInput');
+      if (inp) { try { inp.focus(); } catch {} }
+    }
+  });
+  document.getElementById('culPhotoUrlApply').addEventListener('click', () => {
+    culApplyPhotoUrl(document.getElementById('culPhotoUrlInput').value);
+  });
+  document.getElementById('culPhotoUrlInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      culApplyPhotoUrl(e.target.value);
+    }
+  });
+  document.getElementById('culLightboxClose').addEventListener('click', closeCulLightbox);
+  document.getElementById('culLightboxImg').addEventListener('click', closeCulLightbox);
+  document.getElementById('culLightbox').addEventListener('click', e => {
+    if (e.target && e.target.id === 'culLightbox') closeCulLightbox();
+  });
+  document.getElementById('culLightboxPrev').addEventListener('click', () => culLightboxStep(-1));
+  document.getElementById('culLightboxNext').addEventListener('click', () => culLightboxStep(1));
+  document.addEventListener('keydown', e => {
+    const lb = document.getElementById('culLightbox');
+    if (!lb || lb.classList.contains('hidden')) return;
+    if (e.key === 'Escape') closeCulLightbox();
+    else if (e.key === 'ArrowLeft') culLightboxStep(-1);
+    else if (e.key === 'ArrowRight') culLightboxStep(1);
+  });
 }
 
 initRecordsUI();
