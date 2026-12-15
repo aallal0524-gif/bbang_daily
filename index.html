@@ -3727,9 +3727,10 @@ function renderAttMonth() {
     bindAttList(box);
   }
 
-  // 누락된 날짜 (오늘까지)
+  // 누락된 날짜 (오늘까지) — 이 달에 기록이 하나라도 있을 때만 안내
   const missWrap = document.getElementById('attMissingWrap');
   if (!missWrap) return;
+  if (!list.length) { missWrap.innerHTML = ''; return; }
   const t = todayStr();
   const daysInMonth = new Date(y, m + 1, 0).getDate();
   const have = new Set(list.map(r => r.date));
@@ -3740,14 +3741,14 @@ function renderAttMonth() {
     if (!have.has(ds)) missing.push(ds);
   }
   if (!missing.length) {
-    missWrap.innerHTML = list.length ? `<div style="margin-top:10px; font-size:11.5px; color:var(--green); font-weight:700;">✓ 이 달은 빠짐 없이 기록돼 있어요.</div>` : '';
+    missWrap.innerHTML = `<div style="margin-top:10px; font-size:11.5px; color:var(--green); font-weight:700;">✓ 이 달은 빠짐 없이 기록돼 있어요.</div>`;
     return;
   }
-  const show = missing.slice(0, 14);
-  missWrap.innerHTML = `<div style="margin-top:10px; font-size:11.5px; color:var(--text-sub); font-weight:700;">누락된 날 ${missing.length}일 <span style="font-weight:600;">· 누르면 그 날짜로 추가</span></div>
+  const show = missing.slice(-10);
+  missWrap.innerHTML = `<div style="margin-top:10px; font-size:11.5px; color:var(--text-sub); font-weight:700;">기록 없는 날 ${missing.length}일 <span style="font-weight:600;">· 누르면 그 날짜로 추가</span></div>
     <div class="chip-row" style="margin-top:5px;">
-      ${show.map(ds => `<button type="button" class="chip-sel miss" data-att-miss="${ds}">${Number(ds.slice(5, 7))}/${Number(ds.slice(8, 10))} (${DOW_NAMES[parseDate(ds).getDay()]})</button>`).join('')}
       ${missing.length > show.length ? `<span style="font-size:11px; color:var(--text-sub); align-self:center;">외 ${missing.length - show.length}일</span>` : ''}
+      ${show.map(ds => `<button type="button" class="chip-sel miss" data-att-miss="${ds}">${Number(ds.slice(5, 7))}/${Number(ds.slice(8, 10))} (${DOW_NAMES[parseDate(ds).getDay()]})</button>`).join('')}
     </div>`;
   missWrap.querySelectorAll('[data-att-miss]').forEach(b => {
     b.addEventListener('click', () => openAttForm(b.dataset.attMiss));
