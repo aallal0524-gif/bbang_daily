@@ -660,22 +660,25 @@
     bottom: 0;
     background: var(--surface);
     border-top: 1px solid var(--border);
-    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    padding: 7px 5px calc(7px + env(safe-area-inset-bottom));
     display: flex;
     justify-content: center;
-    gap: 8px;
+    gap: 2px;
     z-index: 50;
   }
   .tab-btn {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
     max-width: 180px;
     border: none;
     background: transparent;
     color: var(--text-sub);
-    border-radius: 12px;
-    padding: 7px 8px;
-    font-size: 12px;
+    border-radius: 11px;
+    padding: 6px 1px;
+    font-size: 11px;
     font-weight: 700;
+    letter-spacing: -0.4px;
+    white-space: nowrap;
     cursor: pointer;
     display: flex;
     flex-direction: column;
@@ -686,7 +689,7 @@
     background: var(--accent-soft);
     color: var(--accent-text);
   }
-  .tab-ico { font-size: 17px; }
+  .tab-ico { font-size: 15px; }
   .hidden { display: none !important; }
 
   /* Schedule chips & form */
@@ -1088,6 +1091,10 @@
       </div>
     </div>
 
+  </section>
+
+  <!-- View: School exams -->
+  <section id="viewExams" class="hidden">
     <div class="card" id="schoolExamCard" style="margin-bottom:14px;">
       <div class="card-head">
         <h2 class="card-title">📝 학교별 시험기간 (빵돌이 자동 연동)</h2>
@@ -1229,6 +1236,7 @@
 <nav class="tabbar">
   <button class="tab-btn active" data-tab="today"><span class="tab-ico">📅</span><span>오늘</span></button>
   <button class="tab-btn" data-tab="calendar"><span class="tab-ico">📆</span><span>월간</span></button>
+  <button class="tab-btn" data-tab="exams"><span class="tab-ico">📝</span><span>시험기간</span></button>
   <button class="tab-btn" data-tab="deadlines"><span class="tab-ico">🔔</span><span>마감·알림</span></button>
   <button class="tab-btn" data-tab="weekly"><span class="tab-ico">📊</span><span>주간 리포트</span></button>
 </nav>
@@ -1840,15 +1848,8 @@ function renderClassRoutines() {
   const classes = allScheduled.filter(c => !ovs[c.id]?.skipped);
   const skipped = allScheduled.filter(c => ovs[c.id]?.skipped);
 
-  const examToday = getSchoolExamsForDate(selectedDate);
-  const examBanner = examToday.length ? `
-    <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:10px 12px; margin-bottom:10px;">
-      <div style="font-size:12px; font-weight:800; color:#475569; margin-bottom:4px;">📝 학생 시험기간 (참고용 · 체크 불필요)</div>
-      ${examToday.map(ex => `<div style="font-size:13px; color:#334155; padding:2px 0;"><strong>${escapeHtml(ex.title)}</strong>${ex.note ? ` <span style="color:#64748b;">· ${escapeHtml(ex.note)}</span>` : ''}</div>`).join('')}
-    </div>` : '';
-
   if (!classes.length && !skipped.length) {
-    listEl.innerHTML = examBanner + `<div class="empty-state">이 날짜에는 예정된 학원 수업이 없어요 ☕<br>개인 할 일이나 메모를 가볍게 정리해 보세요.</div>`;
+    listEl.innerHTML = `<div class="empty-state">이 날짜에는 예정된 학원 수업이 없어요 ☕<br>개인 할 일이나 메모를 가볍게 정리해 보세요.</div>`;
     return;
   }
 
@@ -1899,7 +1900,7 @@ function renderClassRoutines() {
       </div>`).join('')}
     </div>` : '';
 
-  listEl.innerHTML = examBanner + (activeHtml || (!skipped.length ? '' : '')) + skippedHtml;
+  listEl.innerHTML = (activeHtml || (!skipped.length ? '' : '')) + skippedHtml;
 
   listEl.querySelectorAll('.check-item').forEach(el => {
     el.addEventListener('click', () => {
@@ -2080,8 +2081,6 @@ function renderDeadlines() {
       renderDeadlines();
     });
   });
-
-  renderSchoolExams();
 }
 
 function examProgressLabel(ex) {
@@ -2550,8 +2549,7 @@ function renderCalColorPanel() {
     ['family', '가족 행사'],
     ['todo', '할 일·인강'],
     ['dl', '마감 알림'],
-    ['holiday', '공휴일'],
-    ['exam', '학생 시험기간']
+    ['holiday', '공휴일']
   ];
   panel.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -2678,10 +2676,6 @@ function renderCalendar() {
       }
       pills.push(`<div class="cal-pill ${allDone ? calCls('sched') : calCls('todo')}">${escapeHtml(label)}</div>`);
     }
-    getSchoolExamsForDate(ds).forEach(ex => {
-      pills.push(`<div class="cal-pill ${calCls('exam')}">📝 ${escapeHtml(ex.title.replace(' 기말고사', ' 기말'))}</div>`);
-    });
-
     const shown = pills.join('');
 
     cells.push(`<button type="button" class="${cls.join(' ')}" data-cal-date="${ds}">
@@ -2708,18 +2702,11 @@ function renderCalendar() {
   document.getElementById('calDetailTitle').textContent = `${sd.getMonth()+1}월 ${sd.getDate()}일 (${DOW_NAMES[sd.getDay()]})`;
 
   const dayClasses = getClassesForDate(selectedDate);
-  const dayExams = getSchoolExamsForDate(selectedDate);
   const dayScheds = getSchedulesForDate(selectedDate);
   const dayTodos = getTodos(selectedDate);
   const dayDls = deadlines.filter(d => d.due === selectedDate);
 
   const parts = [];
-  if (dayExams.length) {
-    parts.push(`<div style="margin-bottom:8px; background:#f8fafc; border-radius:10px; padding:8px 10px;">
-      <div class="phase-label" style="margin-top:0;">📝 학생 시험기간 (참고용)</div>
-      ${dayExams.map(ex => `<div style="font-size:13px; padding:2px 0;">• <strong>${escapeHtml(ex.title)}</strong>${ex.note ? ` <span class="class-meta">(${escapeHtml(ex.note)})</span>` : ''}</div>`).join('')}
-    </div>`);
-  }
   if (dayClasses.length) {
     parts.push(`<div style="margin-bottom:8px;">
       <div class="phase-label">🏫 학원 수업 (${dayClasses.length})</div>
@@ -2783,6 +2770,7 @@ function renderAll() {
   renderPersonalTodos();
   renderCalendar();
   renderDeadlines();
+  renderSchoolExams();
   renderWeekly();
 }
 
@@ -3198,6 +3186,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
     document.getElementById('viewToday').classList.toggle('hidden', activeTab !== 'today');
     document.getElementById('viewCalendar').classList.toggle('hidden', activeTab !== 'calendar');
+    document.getElementById('viewExams').classList.toggle('hidden', activeTab !== 'exams');
     document.getElementById('viewDeadlines').classList.toggle('hidden', activeTab !== 'deadlines');
     document.getElementById('viewWeekly').classList.toggle('hidden', activeTab !== 'weekly');
     renderAll();
@@ -3285,6 +3274,7 @@ document.getElementById('calJumpTodayBtn').addEventListener('click', () => {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'today'));
   document.getElementById('viewToday').classList.remove('hidden');
   document.getElementById('viewCalendar').classList.add('hidden');
+  document.getElementById('viewExams').classList.add('hidden');
   document.getElementById('viewDeadlines').classList.add('hidden');
   document.getElementById('viewWeekly').classList.add('hidden');
   renderAll();
