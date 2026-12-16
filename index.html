@@ -2577,8 +2577,12 @@ function renderClassRoutines() {
   const classes = allScheduled.filter(c => !ovs[c.id]?.skipped);
   const skipped = allScheduled.filter(c => ovs[c.id]?.skipped);
 
+  const openNote = holInfo ? `<div style="background:#fff7ed; border:1px solid #fed7aa; border-radius:12px; padding:8px 10px; margin-bottom:8px; font-size:12px; color:#9a3412; font-weight:700; line-height:1.5;">${holInfo.kind === 'public' ? '🇰🇷 공휴일' : '🏫 학원 휴무일'}(<span style="font-weight:800;">${escapeHtml(holInfo.name)}</span>)인데 <b>수업하는 날</b>로 표시했어요. <button type="button" class="btn btn-soft btn-sm" data-hol-close="${selectedDate}" style="padding:2px 7px; font-size:11px; margin-left:4px;">↩️ 휴무로</button></div>` : '';
   if (!classes.length && !skipped.length) {
-    listEl.innerHTML = `<div class="empty-state">이 날짜에는 예정된 학원 수업이 없어요 ☕<br>개인 할 일이나 메모를 가볍게 정리해 보세요.</div>`;
+    listEl.innerHTML = openNote + `<div class="empty-state">이 날짜에는 예정된 학원 수업이 없어요 ☕<br>개인 할 일이나 메모를 가볍게 정리해 보세요.</div>`;
+    listEl.querySelectorAll('[data-hol-close]').forEach(b => {
+      b.addEventListener('click', () => { setHolidayOpen(b.dataset.holClose, false); renderAll(); });
+    });
     return;
   }
 
@@ -2629,7 +2633,6 @@ function renderClassRoutines() {
       </div>`).join('')}
     </div>` : '';
 
-  const openNote = holInfo ? `<div style="background:#fff7ed; border:1px solid #fed7aa; border-radius:12px; padding:8px 10px; margin-bottom:8px; font-size:12px; color:#9a3412; font-weight:700; line-height:1.5;">${holInfo.kind === 'public' ? '🇰🇷 공휴일' : '🏫 학원 휴무일'}(<span style="font-weight:800;">${escapeHtml(holInfo.name)}</span>)인데 <b>수업하는 날</b>로 표시했어요. <button type="button" class="btn btn-soft btn-sm" data-hol-close="${selectedDate}" style="padding:2px 7px; font-size:11px; margin-left:4px;">↩️ 휴무로</button></div>` : '';
   listEl.innerHTML = openNote + (activeHtml || (!skipped.length ? '' : '')) + skippedHtml;
 
   listEl.querySelectorAll('[data-hol-close]').forEach(b => {
