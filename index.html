@@ -3524,7 +3524,7 @@ function renderCalendar() {
       const allDone = doneCnt === todos.length;
       const subjCounts = {};
       todos.forEach(t => {
-        const m = t.text.match(/^(대수|도형|공수1|공수2)\s/);
+        const m = t.text.match(/^(?:시발점\s+)?(대수|도형|공수1|공수2)\s/);
         if (m) subjCounts[m[1]] = (subjCounts[m[1]] || 0) + 1;
       });
       const subjKeys = Object.keys(subjCounts);
