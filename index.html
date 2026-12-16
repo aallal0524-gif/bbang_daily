@@ -1535,6 +1535,29 @@
       </div>
     </div>
 
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-head">
+        <h2 class="card-title">🏫 학원 휴무일</h2>
+        <button type="button" class="toggle-chip" id="holAddToggle">+ 휴무 추가</button>
+      </div>
+      <div style="font-size:12px; color:var(--text-sub); line-height:1.55; margin-bottom:8px;">
+        빨간날(공휴일)은 학원 정규 수업과 학원 식사가 <b>자동으로 빠져요</b>. 개인 일정·할 일은 그대로 남아요.<br>
+        연말연시처럼 학원만 쉬는 날은 아래에서 직접 추가하세요.
+      </div>
+      <div id="holAddForm" class="hidden" style="background:var(--bg-soft); border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px;">
+        <input class="input" id="holTitleInp" type="text" placeholder="휴무 이름 (예: 학원 창립휴무)" style="margin-bottom:6px;" />
+        <div class="row-2" style="margin-bottom:6px;">
+          <input class="input" id="holStartInp" type="date" style="font-size:12.5px; padding:7px 6px;" />
+          <input class="input" id="holEndInp" type="date" style="font-size:12.5px; padding:7px 6px;" />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:6px;">
+          <button type="button" class="btn btn-soft btn-sm" id="holCancelBtn">취소</button>
+          <button type="button" class="btn btn-sm" id="holSaveBtn">추가</button>
+        </div>
+      </div>
+      <div id="holidayList"></div>
+    </div>
+
   </section>
 
   <!-- View: School exams -->
@@ -1901,6 +1924,36 @@ function getClassOverrides(dateStr) {
 function saveClassOverrides(dateStr, map) {
   lsSet(`classOv:${dateStr}`, map);
 }
+
+// ── 학원 휴무 (빨간날 + 직접 등록한 학원 휴무) ─────────────────────────────
+function getAcademyHolidays() {
+  const saved = lsGet('holidays', null);
+  if (Array.isArray(saved)) return saved;
+  return JSON.parse(JSON.stringify(DEFAULT_ACADEMY_HOLIDAYS));
+}
+function saveAcademyHolidays(list) {
+  lsSet('holidays', list);
+}
+function getHolidayOpenDays() {
+  const list = lsGet('holidayOpen', []);
+  return Array.isArray(list) ? list : [];
+}
+function holidayInfo(dateStr) {
+  if (KR_HOLIDAYS[dateStr]) return { name: KR_HOLIDAYS[dateStr], kind: 'public' };
+  const hit = getAcademyHolidays().find(h => h && h.startDate && dateStr >= h.startDate && dateStr <= (h.endDate || h.startDate));
+  if (hit) return { name: hit.title || '학원 휴무', kind: 'academy', id: hit.id };
+  return null;
+}
+function isAcademyClosed(dateStr) {
+  if (!holidayInfo(dateStr)) return false;
+  return !getHolidayOpenDays().includes(dateStr);
+}
+function setHolidayOpen(dateStr, open) {
+  const next = getHolidayOpenDays().filter(x => x !== dateStr);
+  if (open) next.push(dateStr);
+  next.sort();
+  if (next.length) lsSet('holidayOpen', next); else lsDel('holidayOpen');
+}
 function getClassTime(c, dow, dateStr) {
   if (dateStr) {
     const ov = getClassOverrides(dateStr)[c.id];
@@ -1960,17 +2013,44 @@ const DEFAULT_DEADLINES = [
   { id: 'dl_sci_att', title: '12/5 · 12/12 통합과학반 미지정 출결 처리', due: '', note: '빵돌이 출결 탭에서 전체 출석 처리 또는 요청', prompt: '빵아, 12월 5일이랑 12일 통합과학반 미지정 학생들 출석 처리해 줘', builtin: true }
 ];
 
+// 공휴일(빨간날) — 「관공서의 공휴일에 관한 규정」 + 2026년 월력요항 + 2027년 월력요항(우주항공청, 2026-06-29 발표)
+// 학원은 빨간날이면 정규 수업·학원 식사를 하지 않는다. 개인 일정은 그대로 남는다.
 const KR_HOLIDAYS = {
+  '2026-01-01': '신정',
+  '2026-02-16': '설날 연휴',
+  '2026-02-17': '설날',
+  '2026-02-18': '설날 연휴',
+  '2026-03-01': '삼일절',
+  '2026-03-02': '대체공휴일(삼일절)',
+  '2026-05-01': '노동절',
+  '2026-05-05': '어린이날',
+  '2026-05-24': '부처님오신날',
+  '2026-05-25': '대체공휴일(부처님오신날)',
+  '2026-06-03': '지방선거일',
+  '2026-06-06': '현충일',
+  '2026-07-17': '제헌절',
+  '2026-08-15': '광복절',
+  '2026-08-17': '대체공휴일(광복절)',
+  '2026-09-24': '추석 연휴',
+  '2026-09-25': '추석',
+  '2026-09-26': '추석 연휴',
+  '2026-10-03': '개천절',
+  '2026-10-05': '대체공휴일(개천절)',
+  '2026-10-09': '한글날',
   '2026-12-25': '크리스마스',
-  '2027-01-01': '새해첫날',
+  '2027-01-01': '신정',
   '2027-02-06': '설날 연휴',
   '2027-02-07': '설날',
   '2027-02-08': '설날 연휴',
   '2027-02-09': '대체공휴일(설날)',
   '2027-03-01': '삼일절',
+  '2027-05-01': '노동절',
+  '2027-05-03': '대체공휴일(노동절)',
   '2027-05-05': '어린이날',
   '2027-05-13': '부처님오신날',
   '2027-06-06': '현충일',
+  '2027-07-17': '제헌절',
+  '2027-07-19': '대체공휴일(제헌절)',
   '2027-08-15': '광복절',
   '2027-08-16': '대체공휴일(광복절)',
   '2027-09-14': '추석 연휴',
@@ -1980,8 +2060,15 @@ const KR_HOLIDAYS = {
   '2027-10-04': '대체공휴일(개천절)',
   '2027-10-09': '한글날',
   '2027-10-11': '대체공휴일(한글날)',
-  '2027-12-25': '크리스마스'
+  '2027-12-25': '크리스마스',
+  '2027-12-27': '대체공휴일(크리스마스)',
+  '2028-01-01': '신정'
 };
+
+// 학원 자체 휴무(공휴일이 아닌 날) — 빵일상 '마감' 탭에서 직접 추가·삭제할 수 있다.
+const DEFAULT_ACADEMY_HOLIDAYS = [
+  { id: 'hol_winter_2627', title: '연말연시 학원 휴무', startDate: '2026-12-31', endDate: '2027-01-03' }
+];
 
 const DOW_NAMES = ['일','월','화','수','목','금','토'];
 
@@ -2111,6 +2198,7 @@ function lsDel(k) {
 }
 
 function getClassesForDate(dateStr, includeSkipped = false) {
+  if (isAcademyClosed(dateStr)) return [];
   const d = parseDate(dateStr);
   const dow = d.getDay();
   const ovs = getClassOverrides(dateStr);
@@ -2283,7 +2371,7 @@ function renderReportWeekNav() {
 function getDayStats(dateStr, includeUpcoming = true) {
   const d = parseDate(dateStr);
   const dow = d.getDay();
-  const classes = getClasses().filter(c => {
+  const classes = isAcademyClosed(dateStr) ? [] : getClasses().filter(c => {
     if (!c.days.includes(dow)) return false;
     if (c.endDate && dateStr > c.endDate) return false;
     if (!includeUpcoming && c.startDate && dateStr < c.startDate) return false;
@@ -2314,22 +2402,24 @@ function renderWeekStrip() {
   const tStr = todayStr();
   const d = parseDate(selectedDate);
   const dowLabel = DOW_NAMES[d.getDay()];
-  const hol = KR_HOLIDAYS[selectedDate];
-  document.getElementById('selectedDateLabel').innerHTML = `${d.getMonth()+1}월 ${d.getDate()}일 (${dowLabel})${hol ? ` <span class="badge badge-urgent">🇰🇷 ${hol}</span>` : ''}`;
+  const hol = holidayInfo(selectedDate);
+  const holBadge = hol ? ` <span class="badge badge-urgent">${hol.kind === 'academy' ? '🏫' : '🇰🇷'} ${escapeHtml(hol.name)}</span>` : '';
+  document.getElementById('selectedDateLabel').innerHTML = `${d.getMonth()+1}월 ${d.getDate()}일 (${dowLabel})${holBadge}`;
 
   const week = getWeekDates(selectedDate);
   const grid = document.getElementById('weekGrid');
   grid.innerHTML = week.map(ds => {
     const dt = parseDate(ds);
-    const hasClass = getClasses().some(c => c.days.includes(dt.getDay()) && (!c.endDate || ds <= c.endDate) && (showUpcoming || !c.startDate || ds >= c.startDate))
-      || getSchedulesForDate(ds).length > 0;
+    const closed = isAcademyClosed(ds);
+    const hasClass = getSchedulesForDate(ds).length > 0
+      || (!closed && getClasses().some(c => c.days.includes(dt.getDay()) && (!c.endDate || ds <= c.endDate) && (showUpcoming || !c.startDate || ds >= c.startDate)));
     const cls = ['day-btn'];
     if (hasClass) cls.push('has-class');
     if (ds === tStr) cls.push('is-today');
     if (ds === selectedDate) cls.push('active');
     return `<button class="${cls.join(' ')}" data-date="${ds}">
       <span class="dow">${DOW_NAMES[dt.getDay()]}</span>
-      <span class="dom">${dt.getDate()}</span>
+      <span class="dom"${closed ? ' style="color:var(--rose)"' : ''}>${dt.getDate()}</span>
       <span class="dot"></span>
     </button>`;
   }).join('');
@@ -2468,6 +2558,20 @@ function renderClassRoutines() {
   btn.textContent = showUpcoming ? '개강 전 반 포함 ✓' : '진행 중 반만';
 
   const listEl = document.getElementById('classRoutineList');
+  const holInfo = holidayInfo(selectedDate);
+  if (holInfo && isAcademyClosed(selectedDate)) {
+    listEl.innerHTML = `<div style="background:linear-gradient(180deg,#fef2f2,#fff); border:1.5px solid #fecaca; border-radius:16px; padding:16px 14px; text-align:center;">
+      <div style="font-size:30px; line-height:1;">🏫</div>
+      <div style="font-size:15.5px; font-weight:800; color:#b91c1c; margin-top:6px;">학원 휴무</div>
+      <div style="font-size:12.5px; color:#7f1d1d; margin-top:3px;">${escapeHtml(holInfo.name)}${holInfo.kind === 'public' ? ' · 공휴일(빨간날)' : ''}</div>
+      <div style="font-size:12px; color:var(--text-sub); margin-top:8px; line-height:1.5;">정규 수업 · 학원 식사는 자동으로 빠졌어요.<br>개인 일정·할 일은 그대로예요.</div>
+      <button type="button" class="btn btn-soft btn-sm" data-hol-open="${selectedDate}" style="margin-top:10px;">이 날은 수업함</button>
+    </div>`;
+    listEl.querySelectorAll('[data-hol-open]').forEach(b => {
+      b.addEventListener('click', () => { setHolidayOpen(b.dataset.holOpen, true); renderAll(); });
+    });
+    return;
+  }
   const allScheduled = getClassesForDate(selectedDate, true);
   const ovs = getClassOverrides(selectedDate);
   const classes = allScheduled.filter(c => !ovs[c.id]?.skipped);
@@ -2525,7 +2629,12 @@ function renderClassRoutines() {
       </div>`).join('')}
     </div>` : '';
 
-  listEl.innerHTML = (activeHtml || (!skipped.length ? '' : '')) + skippedHtml;
+  const openNote = holInfo ? `<div style="background:#fff7ed; border:1px solid #fed7aa; border-radius:12px; padding:8px 10px; margin-bottom:8px; font-size:12px; color:#9a3412; font-weight:700; line-height:1.5;">${holInfo.kind === 'public' ? '🇰🇷 공휴일' : '🏫 학원 휴무일'}(<span style="font-weight:800;">${escapeHtml(holInfo.name)}</span>)인데 <b>수업하는 날</b>로 표시했어요. <button type="button" class="btn btn-soft btn-sm" data-hol-close="${selectedDate}" style="padding:2px 7px; font-size:11px; margin-left:4px;">↩️ 휴무로</button></div>` : '';
+  listEl.innerHTML = openNote + (activeHtml || (!skipped.length ? '' : '')) + skippedHtml;
+
+  listEl.querySelectorAll('[data-hol-close]').forEach(b => {
+    b.addEventListener('click', () => { setHolidayOpen(b.dataset.holClose, false); renderAll(); });
+  });
 
   listEl.querySelectorAll('.check-item').forEach(el => {
     el.addEventListener('click', () => {
@@ -2705,6 +2814,115 @@ function renderDeadlines() {
       }
       renderDeadlines();
     });
+  });
+}
+
+let holShowAll = false;
+function renderHolidayCard() {
+  const listEl = document.getElementById('holidayList');
+  if (!listEl) return;
+  const tStr = todayStr();
+  const pub = Object.keys(KR_HOLIDAYS).filter(ds => ds >= tStr).sort();
+  const shown = holShowAll ? pub : pub.slice(0, 6);
+  const openDays = getHolidayOpenDays();
+  const rows = shown.map(ds => {
+    const dt = parseDate(ds);
+    const open = openDays.includes(ds);
+    return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px dashed var(--border);">
+      <div style="min-width:0;">
+        <div style="font-size:13px; font-weight:800; ${open ? 'text-decoration:line-through; color:var(--text-sub);' : ''}">${dt.getMonth()+1}/${dt.getDate()} (${DOW_NAMES[dt.getDay()]}) <span style="font-weight:600; color:${open ? 'var(--text-sub)' : '#b91c1c'};">${escapeHtml(KR_HOLIDAYS[ds])}</span></div>
+      </div>
+      <button type="button" class="btn btn-soft btn-sm" data-hol-open="${ds}" style="padding:3px 8px; font-size:11px; flex:0 0 auto;">${open ? '↩️ 휴무로' : '수업함'}</button>
+    </div>`;
+  });
+  if (pub.length > 6) {
+    rows.push(`<button type="button" class="btn-ghost" data-hol-more="${holShowAll ? '0' : '1'}" style="margin-top:6px;">${holShowAll ? '접기 ▴' : `공휴일 ${pub.length - 6}일 더 보기 ▾`}</button>`);
+  }
+
+  const custom = getAcademyHolidays();
+  const customRows = custom.map(h => {
+    const range = h.endDate && h.endDate !== h.startDate
+      ? `${h.startDate.slice(5).replace('-','/')} ~ ${h.endDate.slice(5).replace('-','/')}`
+      : (h.startDate || '').slice(5).replace('-','/');
+    const past = (h.endDate || h.startDate) < tStr;
+    return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px dashed var(--border); ${past ? 'opacity:.5;' : ''}">
+      <div style="min-width:0;">
+        <div style="font-size:13px; font-weight:800; color:#9a3412;">🏫 ${escapeHtml(h.title || '학원 휴무')}</div>
+        <div style="font-size:11.5px; color:var(--text-sub); font-weight:600;">${range}${past ? ' · 지난 휴무' : ''}</div>
+      </div>
+      <button type="button" class="btn-ghost" data-hol-del="${h.id}" style="font-size:11px; flex:0 0 auto;">🗑️</button>
+    </div>`;
+  });
+
+  listEl.innerHTML = `${rows.join('')}
+    <div style="margin-top:10px; font-size:12px; font-weight:800; color:var(--text-sub);">🏫 학원 휴무 (직접 등록 · 수정)</div>
+    ${customRows.length ? customRows.join('') : '<div class="empty-state" style="padding:10px 6px; font-size:12px;">등록된 학원 휴무가 없어요.</div>'}`;
+
+  listEl.querySelectorAll('[data-hol-open]').forEach(b => {
+    b.addEventListener('click', () => {
+      const ds = b.dataset.holOpen;
+      setHolidayOpen(ds, !getHolidayOpenDays().includes(ds));
+      renderAll();
+    });
+  });
+  listEl.querySelectorAll('[data-hol-more]').forEach(b => {
+    b.addEventListener('click', () => { holShowAll = b.dataset.holMore === '1'; renderHolidayCard(); });
+  });
+  listEl.querySelectorAll('[data-hol-del]').forEach(b => {
+    b.addEventListener('click', () => {
+      if (b.dataset.armed !== '1') {
+        b.dataset.armed = '1';
+        b.textContent = '삭제?';
+        b.style.color = 'var(--rose)';
+        b.style.fontWeight = '800';
+        setTimeout(() => {
+          if (!b.isConnected) return;
+          b.dataset.armed = '0';
+          b.textContent = '🗑️';
+          b.style.color = '';
+          b.style.fontWeight = '';
+        }, 3000);
+        return;
+      }
+      saveAcademyHolidays(getAcademyHolidays().filter(h => h.id !== b.dataset.holDel));
+      renderAll();
+    });
+  });
+}
+
+function initHolidayUI() {
+  const toggle = document.getElementById('holAddToggle');
+  const form = document.getElementById('holAddForm');
+  if (!toggle || !form) return;
+  const closeForm = () => {
+    form.classList.add('hidden');
+    toggle.classList.remove('on');
+    document.getElementById('holTitleInp').value = '';
+    document.getElementById('holStartInp').value = '';
+    document.getElementById('holEndInp').value = '';
+  };
+  toggle.addEventListener('click', () => {
+    const isHidden = form.classList.contains('hidden');
+    form.classList.toggle('hidden', !isHidden);
+    toggle.classList.toggle('on', isHidden);
+    if (isHidden) {
+      document.getElementById('holStartInp').value = todayStr();
+      document.getElementById('holEndInp').value = todayStr();
+    }
+  });
+  document.getElementById('holCancelBtn').addEventListener('click', closeForm);
+  document.getElementById('holSaveBtn').addEventListener('click', () => {
+    const title = document.getElementById('holTitleInp').value.trim();
+    let start = document.getElementById('holStartInp').value;
+    let end = document.getElementById('holEndInp').value;
+    if (!start) start = todayStr();
+    if (!end || end < start) end = start;
+    const list = getAcademyHolidays();
+    list.push({ id: 'hol_' + Date.now(), title: title || '학원 휴무', startDate: start, endDate: end });
+    list.sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
+    saveAcademyHolidays(list);
+    closeForm();
+    renderAll();
   });
 }
 
@@ -2935,6 +3153,12 @@ function renderTimetableGrid() {
   const weekDates = getReportWeekDates();
   const weekMon = weekDates[0];
   const weekSun = weekDates[6];
+  const closedByDow = {};
+  weekDates.forEach(ds => {
+    if (!ds) return;
+    const hi = holidayInfo(ds);
+    if (hi && isAcademyClosed(ds)) closedByDow[parseDate(ds).getDay()] = hi.name;
+  });
 
   const allCls = getClasses().filter(c => {
     if (ttShowAll) return true;
@@ -2949,6 +3173,7 @@ function renderTimetableGrid() {
   allCls.forEach(c => {
     dows.forEach(dow => {
       if (!c.days.includes(dow)) return;
+      if (closedByDow[dow]) return;
       const tStr = getClassTime(c, dow);
       const rng = parseTimeRangeMin(tStr);
       if (!rng) return;
@@ -2971,6 +3196,7 @@ function renderTimetableGrid() {
     (b.days || []).forEach(dow => {
       const idx = dows.indexOf(dow);
       if (idx < 0) return;
+      if (closedByDow[dow]) return;
       const ds = weekDates[idx];
       if (b.scope === 'range') {
         if (b.startDate && ds < b.startDate) return;
@@ -3009,20 +3235,40 @@ function renderTimetableGrid() {
       });
     });
   });
+  // 🍱 학원 점심 식사 (13:00-14:00) — 공휴일·휴무일에는 그 날만 빠진다
+  const lunchS = 13 * 60, lunchE = 14 * 60;
+  dows.forEach(dow => {
+    if (dow === 0) return;
+    if (closedByDow[dow]) return;
+    if (eventsByDow[dow].some(ev => ev.s < lunchE && ev.e > lunchS)) return;
+    eventsByDow[dow].push({
+      s: lunchS, e: lunchE, tStr: '13:00-14:00', title: '🍱 식사', sub: '',
+      pal: { bg: '#e5e7eb', bd: '#cbd5e1', tx: '#4b5563', hex: '#94a3b8' }, startTag: '', customId: null
+    });
+  });
   minM = Math.floor(minM / 30) * 30;
   maxM = Math.ceil(maxM / 30) * 30;
   const totalSlots = Math.max(1, (maxM - minM) / 30);
 
-  const lunchS = 13 * 60, lunchE = 14 * 60;
-  const lunchOverlaps = dows.some(d => eventsByDow[d].some(ev => ev.s < lunchE && ev.e > lunchS));
-  const showLunch = !lunchOverlaps && lunchS >= minM && lunchE <= maxM;
+  // 휴무 열은 하나로 묶되, 그 날 개인 일정은 안에 그대로 비춘다.
+  const closedCellHtml = {};
+  dows.forEach((dow, idx) => {
+    if (!closedByDow[dow]) return;
+    const ds = weekDates[idx];
+    const personal = getSchedulesForDate(ds).filter(s => s && s.title && !String(s.title).includes('식사'));
+    const list = personal.slice(0, 5).map(s => `<div style="font-size:9.5px; font-weight:700; color:#475569; margin-top:4px; line-height:1.3;">• ${escapeHtml(s.title)}${s.time ? `<br><span style="font-weight:600; font-family:'JetBrains Mono',monospace; font-size:9px;">${escapeHtml(s.time)}</span>` : ''}</div>`).join('');
+    closedCellHtml[dow] = `<td rowspan="${totalSlots}" style="padding:6px 2px; background:#fef2f2; border:1px dashed #fecaca; color:#b91c1c; text-align:center; vertical-align:top; font-size:11px; font-weight:800; line-height:1.35;">🏫<br>휴무<br><span style="font-size:9.5px; font-weight:600; opacity:.85;">${escapeHtml(closedByDow[dow])}</span>${list}</td>`;
+  });
 
   const ths = dows.map((d, idx) => {
     const dsFull = weekDates[idx] || '';
     const dtStr = dsFull.slice(5).replace('-', '/');
     const isTodayCol = dsFull === todayStr();
-    const thBg = isTodayCol ? 'background:var(--accent-soft); color:var(--accent-text);' : 'background:var(--surface-2);';
-    return `<th style="padding:4px 3px; ${thBg} border:1px solid var(--border); font-size:12px; font-weight:800; line-height:1.25;"><div style="font-size:10px; font-weight:600; color:${isTodayCol ? 'var(--accent-text)' : 'var(--text-sub)'};">${dtStr}</div>${DOW_NAMES[d]}</th>`;
+    const isClosedCol = !!closedByDow[d];
+    const thBg = isClosedCol
+      ? 'background:#fee2e2; color:#b91c1c;'
+      : (isTodayCol ? 'background:var(--accent-soft); color:var(--accent-text);' : 'background:var(--surface-2);');
+    return `<th style="padding:4px 3px; ${thBg} border:1px solid var(--border); font-size:12px; font-weight:800; line-height:1.25;"><div style="font-size:10px; font-weight:600; color:${isClosedCol ? '#b91c1c' : (isTodayCol ? 'var(--accent-text)' : 'var(--text-sub)')};">${dtStr}</div>${DOW_NAMES[d]}</th>`;
   }).join('');
   const timeTh = `<th style="padding:6px 3px; background:var(--bg-soft); border:1px solid var(--border); font-size:10.5px; width:44px; color:var(--text-sub);">시간</th>`;
 
@@ -3033,18 +3279,14 @@ function renderTimetableGrid() {
     const slotStart = minM + i * 30;
     const tLabel = `<td style="padding:2px 3px; font-size:10px; font-family:'JetBrains Mono',monospace; color:var(--text-sub); border:1px solid var(--border); text-align:center; white-space:nowrap; background:var(--bg-soft);">${minToTime(slotStart)}</td>`;
 
-    if (showLunch && slotStart === lunchS) {
-      rows.push(`<tr style="height:20px;">${tLabel}<td colspan="6" rowspan="2" style="padding:8px 6px; background:#e5e7eb; color:#4b5563; font-size:11.5px; font-weight:700; text-align:center; border:1px solid var(--border); line-height:1.35;">🍱 식사<br><span style="font-size:10.5px; font-family:'JetBrains Mono',monospace;">13:00-14:00</span></td>${tLabel}</tr>`);
-      continue;
-    }
-    if (showLunch && slotStart > lunchS && slotStart < lunchE) {
-      rows.push(`<tr style="height:20px;">${tLabel}${tLabel}</tr>`);
-      continue;
-    }
-
     const tds = [];
     for (const dow of dows) {
       if (skip[dow][i]) continue;
+      if (closedByDow[dow]) {
+        for (let k = 1; k < totalSlots; k++) skip[dow][k] = true;
+        tds.push(closedCellHtml[dow]);
+        continue;
+      }
       const ev = eventsByDow[dow].find(x => x.s >= slotStart && x.s < slotStart + 30);
       if (ev) {
         const span = Math.max(1, Math.round((ev.e - ev.s) / 30));
@@ -3261,12 +3503,13 @@ function renderCalendar() {
     const cls = ['cal-cell'];
     if (!inMonth) cls.push('other-month');
     if (dt.getDay() === 0) cls.push('is-sun');
-    if (KR_HOLIDAYS[ds]) cls.push('is-holiday');
+    const hol = holidayInfo(ds);
+    if (hol) cls.push('is-holiday');
     if (ds === tStr) cls.push('is-today');
     if (ds === selectedDate) cls.push('active');
 
     const pills = [];
-    if (KR_HOLIDAYS[ds]) pills.push(`<div class="cal-pill ${calCls('holiday')}">${escapeHtml(KR_HOLIDAYS[ds])}</div>`);
+    if (hol) pills.push(`<div class="cal-pill ${calCls('holiday')}">${hol.kind === 'academy' ? '🏫 ' : ''}${escapeHtml(hol.name)}</div>`);
     dls.forEach(d => pills.push(`<div class="cal-pill ${calCls('dl')}">${escapeHtml(d.title)}</div>`));
     // 학원 고정 수업 · 개강일은 월간 달력에 깔지 않는다 (주간 시간표에서 확인).
     scheds.forEach(s => {
@@ -3322,6 +3565,13 @@ function renderCalendar() {
   const dayDls = deadlines.filter(d => d.due === selectedDate);
 
   const parts = [];
+  const selHol = holidayInfo(selectedDate);
+  if (selHol) {
+    parts.push(`<div style="margin-bottom:8px;">
+      <div class="phase-label">${selHol.kind === 'academy' ? '🏫 학원 휴무' : '🇰🇷 공휴일'}</div>
+      <div style="font-size:13.5px; font-weight:700;">${escapeHtml(selHol.name)} <span style="font-size:12px; font-weight:600; color:var(--text-sub);">${isAcademyClosed(selectedDate) ? '· 학원 수업·식사 없음' : '· 수업하는 날로 표시됨'}</span></div>
+    </div>`);
+  }
   if (dayScheds.length) {
     parts.push(`<div style="margin-bottom:8px;">
       <div class="phase-label">🗓️ 일정 (${dayScheds.length})</div>
@@ -3376,6 +3626,7 @@ function renderAll() {
   renderPersonalTodos();
   renderCalendar();
   renderDeadlines();
+  renderHolidayCard();
   renderSchoolExams();
   renderWeekly();
   renderAttendanceToday();
@@ -5211,6 +5462,7 @@ function initRecordsUI() {
 }
 
 initRecordsUI();
+initHolidayUI();
 
 // PC에서 Esc 키를 누르면 열려 있는 팝업·입력창을 취소 버튼과 똑같이 닫는다.
 // 위에 떠 있는 것부터 하나씩 닫고, 닫을 게 없으면 아무것도 하지 않는다.
