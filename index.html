@@ -5860,7 +5860,7 @@ function renderWorkouts() {
   if (dayEl) {
     dayEl.innerHTML = dayList.length
       ? dayList.map(w => workoutItemHtml(w, false)).join('')
-      : `<div class="rec-empty">이 날은 아직 운동 기록이 없어요.<br>위의 빠른 기록에서 고르고 + 추가하거나 직접 기록해 보세요.</div>`;
+      : `<div class="rec-empty">이 날은 아직 운동 기록이 없어요.<br>위의 빠른 기록에서 고르거나 직접 기록해 보세요.</div>`;
   }
   const recEl = document.getElementById('wkRecentList');
   if (recEl) {
