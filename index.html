@@ -1377,13 +1377,15 @@
   .wt-hist-memo { font-size: 11.5px; color: var(--text-sub); margin-top: 3px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
 
   /* 운동 */
-  .wk-presets { display: flex; flex-direction: column; gap: 7px; }
-  .wk-preset { width: 100%; text-align: left; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 13px; padding: 10px 12px; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; gap: 2px; }
-  .wk-preset:active { transform: scale(0.99); }
-  .wk-preset.added { background: var(--green-soft); border-color: rgba(16, 185, 129, 0.45); }
-  .wk-preset-main { font-size: 13px; font-weight: 800; letter-spacing: -0.3px; }
-  .wk-preset-sub { font-size: 11px; font-weight: 700; color: var(--text-sub); }
-  .wk-preset.added .wk-preset-sub { color: var(--green); }
+  .wk-quick-row { display: flex; align-items: stretch; gap: 6px; }
+  .wk-quick-select-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
+  .wk-quick-select { width: 100%; min-width: 0; -webkit-appearance: none; appearance: none; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 13px; min-height: 44px; padding: 10px 22px 10px 10px; font-size: 12px; font-weight: 800; font-family: inherit; letter-spacing: -0.3px; text-overflow: ellipsis; outline: none; cursor: pointer; }
+  .wk-quick-select:focus { border-color: var(--accent); }
+  .wk-quick-caret { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--text-sub); pointer-events: none; }
+  .wk-quick-add { flex-shrink: 0; min-height: 44px; padding: 0 11px; border-radius: 13px; font-size: 13px; font-weight: 800; }
+  .wk-quick-add.added { background: var(--green); }
+  .wk-quick-msg { margin-top: 7px; font-size: 11.5px; font-weight: 700; color: var(--green); }
+  .wk-quick-msg.hidden { display: none; }
   .wk-detail { font-size: 12px; font-weight: 700; color: var(--text-sub); min-width: 0; }
   .wk-item-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 12px; color: var(--text-sub); margin-top: 6px; font-weight: 600; }
   .wk-item-meta b { color: var(--text); font-weight: 800; }
@@ -2001,22 +2003,21 @@
       <div class="card" style="margin-bottom:12px;">
         <div class="card-head">
           <h2 class="card-title">⚡ 빠른 기록</h2>
-          <span style="font-size:11px; color:var(--text-sub); font-weight:600;">누르면 선택한 날에 바로 추가</span>
+          <span style="font-size:11px; color:var(--text-sub); font-weight:600;">고르고 + 추가 → 선택한 날에 바로 등록</span>
         </div>
-        <div class="wk-presets" id="wkPresets">
-          <button type="button" class="wk-preset" data-wk-preset="stair60">
-            <span class="wk-preset-main">🪜 천국의 계단 7단계 60분</span>
-            <span class="wk-preset-sub">약 550 kcal</span>
-          </button>
-          <button type="button" class="wk-preset" data-wk-preset="mix60">
-            <span class="wk-preset-main">💪 근력 40분 + 🪜 계단 20분</span>
-            <span class="wk-preset-sub">약 350 kcal</span>
-          </button>
-          <button type="button" class="wk-preset" data-wk-preset="strength40">
-            <span class="wk-preset-main">🏋️ 근력 운동 40분</span>
-            <span class="wk-preset-sub">약 180 kcal</span>
-          </button>
+        <div class="wk-quick-row">
+          <div class="wk-quick-select-wrap">
+            <select class="wk-quick-select" id="wkPresetSelect" aria-label="운동 빠른 기록 선택">
+              <option value="stair60">🪜 천국의 계단 7단계 · 60분 (약 550 kcal)</option>
+              <option value="stair40">🪜 천국의 계단 6레벨 · 40분 (약 450 kcal)</option>
+              <option value="mix60">💪 근력 40분 + 🪜 계단 20분 (약 350 kcal)</option>
+              <option value="strength40">🏋️ 근력 운동 · 40분 (약 180 kcal)</option>
+            </select>
+            <span class="wk-quick-caret" aria-hidden="true">▾</span>
+          </div>
+          <button type="button" class="btn wk-quick-add" id="wkPresetAddBtn">+ 추가</button>
         </div>
+        <div class="wk-quick-msg hidden" id="wkPresetMsg" role="status"></div>
       </div>
 
       <div class="card">
@@ -5576,6 +5577,7 @@ const WORKOUT_TYPE_META = {
 const WORKOUT_TYPES = Object.keys(WORKOUT_TYPE_META);
 const WORKOUT_PRESETS = {
   stair60: { type: '천국의 계단', detail: '7단계', minutes: 60, kcal: 550 },
+  stair40: { type: '천국의 계단', detail: '6레벨', minutes: 40, kcal: 450 },
   mix60: { type: '근력', detail: '근력 40분 + 계단 20분', minutes: 60, kcal: 350 },
   strength40: { type: '근력', detail: '', minutes: 40, kcal: 180 }
 };
@@ -5767,7 +5769,7 @@ function saveWkForm() {
   renderWorkouts();
   renderMeals();
 }
-function addWorkoutPreset(key, btn) {
+function addWorkoutPreset(key) {
   const p = WORKOUT_PRESETS[key];
   if (!p) return;
   const list = getWorkouts();
@@ -5779,19 +5781,23 @@ function addWorkoutPreset(key, btn) {
   saveWorkouts(list);
   renderWorkouts();
   renderMeals();
-  if (btn) {
-    const sub = btn.querySelector('.wk-preset-sub');
-    if (sub) {
-      if (!btn.dataset.origSub) btn.dataset.origSub = sub.textContent;
-      sub.textContent = `✓ ${dateLabel(_wkDate)}에 추가됨`;
-      btn.classList.add('added');
-      clearTimeout(btn._flashTimer);
-      btn._flashTimer = setTimeout(() => {
-        if (!btn.isConnected) return;
-        sub.textContent = btn.dataset.origSub;
-        btn.classList.remove('added');
-      }, 1500);
-    }
+  const msg = document.getElementById('wkPresetMsg');
+  if (msg) {
+    msg.textContent = `✓ ${dateLabel(_wkDate)}에 추가됨`;
+    msg.classList.remove('hidden');
+    clearTimeout(msg._flashTimer);
+    msg._flashTimer = setTimeout(() => { if (msg.isConnected) msg.classList.add('hidden'); }, 2500);
+  }
+  const addBtn = document.getElementById('wkPresetAddBtn');
+  if (addBtn) {
+    addBtn.textContent = '✓ 추가됨';
+    addBtn.classList.add('added');
+    clearTimeout(addBtn._flashTimer);
+    addBtn._flashTimer = setTimeout(() => {
+      if (!addBtn.isConnected) return;
+      addBtn.textContent = '+ 추가';
+      addBtn.classList.remove('added');
+    }, 1500);
   }
 }
 function onWorkoutListClick(e) {
@@ -5854,7 +5860,7 @@ function renderWorkouts() {
   if (dayEl) {
     dayEl.innerHTML = dayList.length
       ? dayList.map(w => workoutItemHtml(w, false)).join('')
-      : `<div class="rec-empty">이 날은 아직 운동 기록이 없어요.<br>위의 빠른 기록을 누르거나 직접 기록해 보세요.</div>`;
+      : `<div class="rec-empty">이 날은 아직 운동 기록이 없어요.<br>위의 빠른 기록에서 고르고 + 추가하거나 직접 기록해 보세요.</div>`;
   }
   const recEl = document.getElementById('wkRecentList');
   if (recEl) {
@@ -6438,9 +6444,15 @@ function initRecordsUI() {
   });
   document.getElementById('wkMinutesInput').addEventListener('input', wkUpdateKcalHint);
   document.getElementById('wkTypeSelect').addEventListener('change', wkUpdateKcalHint);
-  document.getElementById('wkPresets').addEventListener('click', e => {
-    const btn = e.target && e.target.closest ? e.target.closest('[data-wk-preset]') : null;
-    if (btn) addWorkoutPreset(btn.dataset.wkPreset, btn);
+  document.getElementById('wkPresetAddBtn').addEventListener('click', () => {
+    const sel = document.getElementById('wkPresetSelect');
+    if (sel) addWorkoutPreset(sel.value);
+  });
+  document.getElementById('wkPresetSelect').addEventListener('change', () => {
+    const msg = document.getElementById('wkPresetMsg');
+    if (msg) msg.classList.add('hidden');
+    const addBtn = document.getElementById('wkPresetAddBtn');
+    if (addBtn) { clearTimeout(addBtn._flashTimer); addBtn.textContent = '+ 추가'; addBtn.classList.remove('added'); }
   });
   document.getElementById('wkDayList').addEventListener('click', onWorkoutListClick);
   document.getElementById('wkRecentList').addEventListener('click', onWorkoutListClick);
