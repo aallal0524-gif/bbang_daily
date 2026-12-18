@@ -448,14 +448,38 @@
     outline: none;
   }
   .input:focus, .textarea:focus { border-color: var(--accent); }
-  /* iOS Safari gives <input type="date"> a wide intrinsic minimum width, which used to
-     push date fields past the card edge in 2-column rows. Keep them inside their cell. */
-  input[type="date"] {
+  /* iOS WebKit draws date/time inputs as a native MenulistButton and forces a wide
+     intrinsic min-width + content-box unless the native appearance is removed. That made
+     the date field overflow its grid cell and cover the gap beside the next field on
+     iPhone (WKWebView included). Removing the appearance lets width/padding/box-sizing
+     apply as written; tapping still opens the native picker. */
+  input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"], input[type="week"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
     min-width: 0;
     width: 100%;
     max-width: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
     box-sizing: border-box;
+    text-align: left;
+    overflow: hidden;
+    line-height: 1.25;
   }
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value,
+  input[type="datetime-local"]::-webkit-date-and-time-value,
+  input[type="month"]::-webkit-date-and-time-value,
+  input[type="week"]::-webkit-date-and-time-value {
+    margin: 0;
+    text-align: left;
+    min-width: 0;
+    min-height: 1.2em;
+    min-height: 1lh;
+  }
+  input::-webkit-datetime-edit, input::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+  input::-webkit-calendar-picker-indicator { padding-block: 0; margin-block: 0; cursor: pointer; }
   /* 날짜 두 칸 / 날짜~날짜 한 줄: 어떤 화면 폭에서도 카드 밖으로 나가지 않게 */
   .date-pair {
     display: grid;
@@ -1018,8 +1042,14 @@
   }
   .rec-form.hidden { display: none; }
   .rec-form-title { font-size: 11.5px; font-weight: 800; color: var(--text-sub); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-  .row-2 > * { min-width: 0; }
+  .row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+  .row-2 > * { min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; }
+  .row-2 .input, .row-2 select, .row-2 input, .row-2 .unit-input,
+  .row-2 .unit-input input, .macros-3 .input, .macros-3 select, .macros-3 input,
+  .macros-3 .unit-input, .macros-3 .unit-input input {
+    min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box;
+  }
+  .rec-form > .input, .rec-form > select, .rec-form > .unit-input { min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; }
   .rec-item {
     background: var(--surface-2);
     border: 1px solid var(--border);
@@ -1343,8 +1373,8 @@
   #recordsPills .seg-pill { width: 100%; min-height: 40px; padding: 8px 4px; }
   .day-nav-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
   .mini-stat b small { font-size: 10px; font-weight: 700; margin-left: 2px; color: var(--text-sub); }
-  .unit-input { position: relative; display: flex; align-items: center; min-width: 0; }
-  .unit-input .input { width: 100%; padding-right: 38px; }
+  .unit-input { position: relative; display: flex; align-items: center; min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; }
+  .unit-input .input { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; padding-right: 38px; }
   .unit-input > span { position: absolute; right: 10px; font-size: 11px; font-weight: 700; color: var(--text-sub); pointer-events: none; }
   .field-mini { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 10.5px; font-weight: 700; color: var(--text-sub); }
   .field-mini .input { font-size: 14px; padding: 8px 10px; }
@@ -1377,11 +1407,23 @@
   .wt-hist-memo { font-size: 11.5px; color: var(--text-sub); margin-top: 3px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
 
   /* 운동 */
-  .wk-quick-row { display: flex; align-items: stretch; gap: 6px; }
+  .wk-quick-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: 6px; align-items: end; }
+  .wk-quick-grid > *, .wk-quick-row2 > * { min-width: 0; box-sizing: border-box; }
+  .wk-quick-row2 { display: flex; align-items: flex-end; gap: 6px; margin-top: 6px; }
+  .wk-quick-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .wk-quick-label { font-size: 10.5px; font-weight: 700; color: var(--text-sub); line-height: 1.2; padding-left: 2px; }
   .wk-quick-select-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
-  .wk-quick-select { width: 100%; min-width: 0; -webkit-appearance: none; appearance: none; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 13px; min-height: 44px; padding: 10px 22px 10px 10px; font-size: 12px; font-weight: 800; font-family: inherit; letter-spacing: -0.3px; text-overflow: ellipsis; outline: none; cursor: pointer; }
+  .wk-quick-select { width: 100%; min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 13px; min-height: 44px; padding: 10px 22px 10px 10px; font-size: 12px; font-weight: 800; font-family: inherit; letter-spacing: -0.3px; text-overflow: ellipsis; outline: none; cursor: pointer; }
   .wk-quick-select:focus { border-color: var(--accent); }
   .wk-quick-caret { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--text-sub); pointer-events: none; }
+  .wk-quick-time { flex: 0 0 88px; }
+  .wk-quick-kcal { flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 8px; border-radius: 13px; border: 1px solid rgba(16, 185, 129, 0.35); background: var(--green-soft); color: #065f46; font-size: 13px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
+  .wk-quick-kcal b { font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 800; }
+  .wk-quick-kcal small { font-size: 9.5px; font-weight: 700; color: #047857; letter-spacing: -0.2px; }
+  @media (prefers-color-scheme: dark) {
+    .wk-quick-kcal { color: var(--green); border-color: rgba(52, 211, 153, 0.35); }
+    .wk-quick-kcal small { color: #6ee7b7; }
+  }
   .wk-quick-add { flex-shrink: 0; min-height: 44px; padding: 0 11px; border-radius: 13px; font-size: 13px; font-weight: 800; }
   .wk-quick-add.added { background: var(--green); }
   .wk-quick-msg { margin-top: 7px; font-size: 11.5px; font-weight: 700; color: var(--green); }
@@ -1420,7 +1462,8 @@
   .ml-amount { font-size: 11px; font-weight: 700; color: var(--text-sub); }
   .ml-macros { font-size: 11px; font-weight: 700; color: var(--text-sub); }
   .ml-pending-badge { background: var(--amber-soft); color: var(--amber); }
-  .macros-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .macros-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+  .macros-3 > * { min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; }
   .macros-3 .input { padding: 8px 24px 8px 9px; font-size: 14px; }
   .macros-3 .unit-input > span { right: 8px; }
 </style>
@@ -2003,21 +2046,42 @@
       <div class="card" style="margin-bottom:12px;">
         <div class="card-head">
           <h2 class="card-title">⚡ 빠른 기록</h2>
-          <span style="font-size:11px; color:var(--text-sub); font-weight:600;">고르고 + 추가 → 선택한 날에 바로 등록</span>
+          <span style="font-size:11px; color:var(--text-sub); font-weight:600;">고르고 + 추가 → 선택한 날에 등록</span>
         </div>
-        <div class="wk-quick-row">
-          <div class="wk-quick-select-wrap">
-            <select class="wk-quick-select" id="wkPresetSelect" aria-label="운동 빠른 기록 선택">
-              <option value="stair60">🪜 천국의 계단 7단계 · 60분 (약 550 kcal)</option>
-              <option value="stair40">🪜 천국의 계단 6레벨 · 40분 (약 450 kcal)</option>
-              <option value="mix60">💪 근력 40분 + 🪜 계단 20분 (약 350 kcal)</option>
-              <option value="strength40">🏋️ 근력 운동 · 40분 (약 180 kcal)</option>
-            </select>
-            <span class="wk-quick-caret" aria-hidden="true">▾</span>
+        <div class="wk-quick-grid">
+          <div class="wk-quick-field">
+            <label class="wk-quick-label" for="wkQuickType">운동 종류</label>
+            <div class="wk-quick-select-wrap">
+              <select class="wk-quick-select" id="wkQuickType" aria-label="운동 종류">
+                <option value="stair">🪜 천국의 계단</option>
+                <option value="strength">🏋️ 근력 운동</option>
+                <option value="run">🏃 러닝 / 걷기</option>
+                <option value="cycle">🚴 사이클</option>
+                <option value="cardio">✨ 기타 유산소</option>
+              </select>
+              <span class="wk-quick-caret" aria-hidden="true">▾</span>
+            </div>
           </div>
-          <button type="button" class="btn wk-quick-add" id="wkPresetAddBtn">+ 추가</button>
+          <div class="wk-quick-field">
+            <label class="wk-quick-label" for="wkQuickLevel">단계 / 강도</label>
+            <div class="wk-quick-select-wrap">
+              <select class="wk-quick-select" id="wkQuickLevel" aria-label="단계 또는 강도"></select>
+              <span class="wk-quick-caret" aria-hidden="true">▾</span>
+            </div>
+          </div>
         </div>
-        <div class="wk-quick-msg hidden" id="wkPresetMsg" role="status"></div>
+        <div class="wk-quick-row2">
+          <div class="wk-quick-field wk-quick-time">
+            <label class="wk-quick-label" for="wkQuickMinutes">시간</label>
+            <div class="wk-quick-select-wrap">
+              <select class="wk-quick-select" id="wkQuickMinutes" aria-label="운동 시간"></select>
+              <span class="wk-quick-caret" aria-hidden="true">▾</span>
+            </div>
+          </div>
+          <div class="wk-quick-kcal" id="wkQuickKcal" aria-live="polite">약 450 kcal</div>
+          <button type="button" class="btn wk-quick-add" id="wkQuickAddBtn">+ 추가</button>
+        </div>
+        <div class="wk-quick-msg hidden" id="wkQuickMsg" role="status"></div>
       </div>
 
       <div class="card">
@@ -5575,12 +5639,69 @@ const WORKOUT_TYPE_META = {
   '기타': { emoji: '✨', kcalPerMin: 5 }
 };
 const WORKOUT_TYPES = Object.keys(WORKOUT_TYPE_META);
-const WORKOUT_PRESETS = {
-  stair60: { type: '천국의 계단', detail: '7단계', minutes: 60, kcal: 550 },
-  stair40: { type: '천국의 계단', detail: '6레벨', minutes: 40, kcal: 450 },
-  mix60: { type: '근력', detail: '근력 40분 + 계단 20분', minutes: 60, kcal: 350 },
-  strength40: { type: '근력', detail: '', minutes: 40, kcal: 180 }
+// ⚡ 빠른 기록 — 운동 종류 × 단계/강도 × 시간 조합.
+// saveType은 기존 운동 기록 스키마(+ 직접 기록 폼 type 선택값)와 호환되는 값이고,
+// kcal는 최근 체중(daily:weights) 기준 MET 공식으로 계산한다.
+// 천국의 계단: 6레벨 40분(89kg) = 450 kcal, 7레벨 60분 = 740 kcal 이 되는 선형 MET.
+const QUICK_STAIR_MET_BASE = 3.2;
+const QUICK_STAIR_MET_PER_LEVEL = 0.73;
+const QUICK_WORKOUT_TYPES = {
+  stair: {
+    label: '🪜 천국의 계단',
+    saveType: '천국의 계단',
+    metLevels: true,
+    defaultLevel: '6',
+    levels: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15].map(n => ({ value: String(n), label: `${n}레벨` }))
+  },
+  strength: {
+    label: '🏋️ 근력 운동',
+    saveType: '근력',
+    defaultLevel: '전신',
+    levels: [
+      { value: '전신', label: '전신', met: 4.5 },
+      { value: '상체', label: '상체', met: 4.0 },
+      { value: '하체', label: '하체', met: 4.8 },
+      { value: '복근·코어', label: '복근·코어', met: 3.8 },
+      { value: '고강도', label: '고강도', met: 6.5 }
+    ]
+  },
+  run: {
+    label: '🏃 러닝 / 걷기',
+    saveType: '걷기/러닝',
+    defaultLevel: '보통 러닝',
+    levels: [
+      { value: '가볍게 걷기', label: '가볍게 걷기', met: 3.0 },
+      { value: '빠르게 걷기', label: '빠르게 걷기', met: 4.3 },
+      { value: '가볍게 러닝', label: '가볍게 러닝', met: 7.0 },
+      { value: '보통 러닝', label: '보통 러닝', met: 8.3 },
+      { value: '빠른 러닝', label: '빠른 러닝', met: 10.0 }
+    ]
+  },
+  cycle: {
+    label: '🚴 사이클',
+    saveType: '유산소',
+    detailPrefix: '사이클',
+    defaultLevel: '보통',
+    levels: [
+      { value: '가볍게', label: '가볍게', met: 4.0 },
+      { value: '보통', label: '보통', met: 6.8 },
+      { value: '고강도', label: '고강도', met: 10.0 }
+    ]
+  },
+  cardio: {
+    label: '✨ 기타 유산소',
+    saveType: '유산소',
+    detailPrefix: '기타 유산소',
+    defaultLevel: '보통',
+    levels: [
+      { value: '가볍게', label: '가볍게', met: 3.5 },
+      { value: '보통', label: '보통', met: 5.5 },
+      { value: '고강도', label: '고강도', met: 8.0 }
+    ]
+  }
 };
+const QUICK_MINUTES = [10, 15, 20, 25, 30, 40, 45, 50, 60, 70, 80, 90, 120];
+const QUICK_DEFAULT_MINUTES = 40;
 const MEAL_TYPES = [
   { id: '아침', emoji: '🌅' },
   { id: '점심', emoji: '☀️' },
@@ -5769,26 +5890,97 @@ function saveWkForm() {
   renderWorkouts();
   renderMeals();
 }
-function addWorkoutPreset(key) {
-  const p = WORKOUT_PRESETS[key];
-  if (!p) return;
+function quickTypeCfg() {
+  const sel = document.getElementById('wkQuickType');
+  return (sel && QUICK_WORKOUT_TYPES[sel.value]) || QUICK_WORKOUT_TYPES.stair;
+}
+function quickLevelMeta(cfg, levelValue) {
+  return cfg.levels.find(l => l.value === levelValue) || cfg.levels.find(l => l.value === cfg.defaultLevel) || cfg.levels[0];
+}
+function quickMet(cfg, level) {
+  if (cfg.metLevels) return QUICK_STAIR_MET_BASE + QUICK_STAIR_MET_PER_LEVEL * Number(level.value);
+  return Number(level.met) || 0;
+}
+function quickDetail(cfg, level) {
+  return cfg.detailPrefix ? `${cfg.detailPrefix} · ${level.label}` : level.label;
+}
+function quickWeight() {
+  const w = currentWeightValue();
+  return w > 0 ? w : DEFAULT_HEALTH_GOAL.currentWeight;
+}
+function fmtWeightKg(w) {
+  const n = Math.round(Number(w) * 10) / 10;
+  return (Number.isInteger(n) ? String(n) : n.toFixed(1)) + 'kg';
+}
+function quickWorkoutValue() {
+  const cfg = quickTypeCfg();
+  const lvSel = document.getElementById('wkQuickLevel');
+  const minSel = document.getElementById('wkQuickMinutes');
+  const level = quickLevelMeta(cfg, lvSel ? lvSel.value : cfg.defaultLevel);
+  const minutes = Number(minSel && minSel.value) || QUICK_DEFAULT_MINUTES;
+  const weight = quickWeight();
+  const met = quickMet(cfg, level);
+  return {
+    cfg, level, minutes, weight, met,
+    kcal: Math.max(1, Math.round(met * weight * minutes / 60)),
+    detail: quickDetail(cfg, level)
+  };
+}
+function updateQuickKcal() {
+  const calEl = document.getElementById('wkQuickKcal');
+  if (!calEl) return;
+  const q = quickWorkoutValue();
+  const wk = fmtWeightKg(q.weight);
+  calEl.innerHTML = `<span>약 <b>${q.kcal.toLocaleString()}</b> kcal</span><small>${escapeHtml(wk)} 기준</small>`;
+  calEl.setAttribute('aria-label', `예상 소모 칼로리 약 ${q.kcal} 킬로칼로리 (${wk} 기준)`);
+  calEl.title = `최근 체중 ${wk} · MET ${q.met.toFixed(1)} 기준 추정`;
+}
+function buildQuickMinuteOptions() {
+  const sel = document.getElementById('wkQuickMinutes');
+  if (!sel || sel.options.length) return;
+  sel.innerHTML = QUICK_MINUTES.map(m => `<option value="${m}">${m}분</option>`).join('');
+  sel.value = String(QUICK_DEFAULT_MINUTES);
+}
+function rebuildQuickLevels(useDefault) {
+  const cfg = quickTypeCfg();
+  const sel = document.getElementById('wkQuickLevel');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = cfg.levels.map(l => `<option value="${escapeHtml(l.value)}">${escapeHtml(l.label)}</option>`).join('');
+  const keepPrev = !useDefault && cfg.levels.some(l => l.value === prev);
+  sel.value = keepPrev ? prev : cfg.defaultLevel;
+  updateQuickKcal();
+}
+function resetQuickFeedback() {
+  const msg = document.getElementById('wkQuickMsg');
+  if (msg) { clearTimeout(msg._flashTimer); msg.classList.add('hidden'); }
+  const addBtn = document.getElementById('wkQuickAddBtn');
+  if (addBtn) { clearTimeout(addBtn._flashTimer); addBtn.textContent = '+ 추가'; addBtn.classList.remove('added'); }
+}
+function addQuickWorkout() {
+  const q = quickWorkoutValue();
   const list = getWorkouts();
   list.push({
     id: 'wk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-    date: _wkDate, type: p.type, detail: p.detail || '', minutes: p.minutes, kcal: p.kcal,
-    memo: '', createdAt: Date.now()
+    date: _wkDate,
+    type: q.cfg.saveType,
+    detail: q.detail,
+    minutes: q.minutes,
+    kcal: q.kcal,
+    memo: `${fmtWeightKg(q.weight)} · MET ${q.met.toFixed(1)} 기준 추정`,
+    createdAt: Date.now()
   });
   saveWorkouts(list);
   renderWorkouts();
   renderMeals();
-  const msg = document.getElementById('wkPresetMsg');
+  const msg = document.getElementById('wkQuickMsg');
   if (msg) {
     msg.textContent = `✓ ${dateLabel(_wkDate)}에 추가됨`;
     msg.classList.remove('hidden');
     clearTimeout(msg._flashTimer);
     msg._flashTimer = setTimeout(() => { if (msg.isConnected) msg.classList.add('hidden'); }, 2500);
   }
-  const addBtn = document.getElementById('wkPresetAddBtn');
+  const addBtn = document.getElementById('wkQuickAddBtn');
   if (addBtn) {
     addBtn.textContent = '✓ 추가됨';
     addBtn.classList.add('added');
@@ -5880,6 +6072,7 @@ function renderWorkouts() {
     }
   }
   wkUpdateKcalHint();
+  updateQuickKcal();
 }
 
 /* ---------- ⚖️ 체중 ---------- */
@@ -6425,6 +6618,8 @@ function initRecordsUI() {
 
   // 💪 운동
   buildWkMinuteOptions();
+  buildQuickMinuteOptions();
+  rebuildQuickLevels(true);
   document.getElementById('wkPrevDay').addEventListener('click', () => { _wkDate = shiftDate(_wkDate, -1); renderWorkouts(); });
   document.getElementById('wkNextDay').addEventListener('click', () => { _wkDate = shiftDate(_wkDate, 1); renderWorkouts(); });
   document.getElementById('wkTodayBtn').addEventListener('click', () => { _wkDate = todayStr(); renderWorkouts(); });
@@ -6444,16 +6639,19 @@ function initRecordsUI() {
   });
   document.getElementById('wkMinutesInput').addEventListener('input', wkUpdateKcalHint);
   document.getElementById('wkTypeSelect').addEventListener('change', wkUpdateKcalHint);
-  document.getElementById('wkPresetAddBtn').addEventListener('click', () => {
-    const sel = document.getElementById('wkPresetSelect');
-    if (sel) addWorkoutPreset(sel.value);
+  document.getElementById('wkQuickType').addEventListener('change', () => {
+    rebuildQuickLevels(true);
+    resetQuickFeedback();
   });
-  document.getElementById('wkPresetSelect').addEventListener('change', () => {
-    const msg = document.getElementById('wkPresetMsg');
-    if (msg) msg.classList.add('hidden');
-    const addBtn = document.getElementById('wkPresetAddBtn');
-    if (addBtn) { clearTimeout(addBtn._flashTimer); addBtn.textContent = '+ 추가'; addBtn.classList.remove('added'); }
+  document.getElementById('wkQuickLevel').addEventListener('change', () => {
+    updateQuickKcal();
+    resetQuickFeedback();
   });
+  document.getElementById('wkQuickMinutes').addEventListener('change', () => {
+    updateQuickKcal();
+    resetQuickFeedback();
+  });
+  document.getElementById('wkQuickAddBtn').addEventListener('click', addQuickWorkout);
   document.getElementById('wkDayList').addEventListener('click', onWorkoutListClick);
   document.getElementById('wkRecentList').addEventListener('click', onWorkoutListClick);
 
