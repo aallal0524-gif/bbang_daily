@@ -2623,7 +2623,7 @@ function getSchedulesForDate(dateStr) {
     .map(s => ({
       ...s,
       kind: 'multi',
-      done: !!lsGet(`schedDone:${dateStr}:${s.id}`, false)
+      done: !!(lsGet(`schedDone:${dateStr}:${s.id}`, false) || isDeadlineDone(`dl_${s.id}`))
     }));
   const merged = [...multi, ...yearly, ...monthly, ...weekly, ...once];
   merged.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
@@ -3306,46 +3306,76 @@ function renderPersonalTodos() {
   memoEl.value = lsGet(`memo:${selectedDate}`, '');
 }
 
+function renderDeadlineCardHtml(item, done, tStr) {
+  let dueBadge = `<span class="badge ${done ? 'badge-ok' : 'badge-info'}">${done ? '완료' : '대기 중'}</span>`;
+  if (item.due) {
+    const diff = Math.ceil((parseDate(item.due) - parseDate(tStr)) / 86400000);
+    const dLabel = diff === 0 ? 'D-Day' : (diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`);
+    dueBadge = done
+      ? `<span class="badge badge-ok">✅ ${item.due} · 완료</span>`
+      : `<span class="badge ${diff <= 7 ? 'badge-urgent' : 'badge-soon'}">${item.due} · ${dLabel}</span>`;
+  }
+  return `<div class="deadline-card ${done ? 'done' : ''}">
+    <div class="deadline-top">
+      <div style="font-weight:700; font-size:14px;">${escapeHtml(item.title)}</div>
+      ${dueBadge}
+    </div>
+    ${item.note ? `<div style="font-size:12.5px; color:var(--text-sub);">${escapeHtml(item.note)}</div>` : ''}
+    <div class="deadline-actions">
+      <button class="btn-ghost" data-dl-toggle="${item.id}">${done ? '↩️ 다시 열기' : '✅ 완료 처리'}</button>
+      <button class="btn-ghost" data-dl-del="${item.id}">🗑️ 삭제</button>
+    </div>
+  </div>`;
+}
+
 function renderDeadlines() {
   const items = getDeadlineItems();
-  const activeCount = items.filter(i => !isDeadlineDone(i.id)).length;
-  document.getElementById('deadlineCountBadge').textContent = `${activeCount}건 대기`;
+  const activeItems = items.filter(i => !isDeadlineDone(i.id));
+  const doneItems = items.filter(i => isDeadlineDone(i.id));
+  document.getElementById('deadlineCountBadge').textContent = `${activeItems.length}건 대기`;
 
   const listEl = document.getElementById('deadlineList');
-  if (!items.length) {
-    listEl.innerHTML = `<div class="empty-state">등록된 마감 알림이 없어요.</div>`;
-    return;
-  }
-
   const tStr = todayStr();
-  listEl.innerHTML = items.map(item => {
-    const done = isDeadlineDone(item.id);
-    let dueBadge = `<span class="badge badge-info">대기 중</span>`;
-    if (item.due) {
-      const diff = Math.ceil((parseDate(item.due) - parseDate(tStr)) / 86400000);
-      const dLabel = diff === 0 ? 'D-Day' : (diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`);
-      dueBadge = `<span class="badge ${diff <= 7 ? 'badge-urgent' : 'badge-soon'}">${item.due} · ${dLabel}</span>`;
-    }
-    const promptLink = '';
-    return `<div class="deadline-card ${done ? 'done' : ''}">
-      <div class="deadline-top">
-        <div style="font-weight:700; font-size:14px;">${escapeHtml(item.title)}</div>
-        ${dueBadge}
-      </div>
-      ${item.note ? `<div style="font-size:12.5px; color:var(--text-sub);">${escapeHtml(item.note)}</div>` : ''}
-      <div class="deadline-actions">
-        <button class="btn-ghost" data-dl-toggle="${item.id}">${done ? '↩️ 다시 열기' : '✅ 완료 처리'}</button>
-        ${promptLink}
-        <button class="btn-ghost" data-dl-del="${item.id}">🗑️ 삭제</button>
-      </div>
-    </div>`;
-  }).join('');
+
+  const activeHtml = activeItems.length
+    ? activeItems.map(item => renderDeadlineCardHtml(item, false, tStr)).join('')
+    : `<div class="empty-state">${doneItems.length ? '남은 마감·대기 알림이 없어요 👍' : '등록된 마감 알림이 없어요.'}</div>`;
+
+  const doneHtml = doneItems.length
+    ? `<details style="margin-top:12px; border:1px solid var(--border); border-radius:12px; padding:8px 10px; background:var(--bg-soft);">
+        <summary style="cursor:pointer; font-size:12.5px; font-weight:800; color:var(--text-sub); user-select:none;">✅ 완료된 마감 · 대기 모아보기 (${doneItems.length}건)</summary>
+        <div style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">
+          ${doneItems.map(item => renderDeadlineCardHtml(item, true, tStr)).join('')}
+        </div>
+      </details>`
+    : '';
+
+  listEl.innerHTML = activeHtml + doneHtml;
 
   listEl.querySelectorAll('[data-dl-toggle]').forEach(btn => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.dlToggle;
-      if (isDeadlineDone(id)) lsDel(`dlDone:${id}`); else lsSet(`dlDone:${id}`, true);
+      const nextDone = !isDeadlineDone(id);
+      if (nextDone) lsSet(`dlDone:${id}`, true); else lsDel(`dlDone:${id}`);
+      if (id.startsWith('dl_')) {
+        const schedId = id.slice(3);
+        const multi = getMultiSchedules().find(s => s.id === schedId);
+        if (multi && multi.startDate) {
+          const end = multi.endDate || multi.startDate;
+          let cur = parseDate(multi.startDate);
+          const endDt = parseDate(end);
+          while (cur <= endDt) {
+            const ds = fmtDate(cur);
+            if (nextDone) lsSet(`schedDone:${ds}:${schedId}`, true);
+            else lsDel(`schedDone:${ds}:${schedId}`);
+            cur.setDate(cur.getDate() + 1);
+          }
+        }
+      }
       renderDeadlines();
+      renderSchedules();
+      renderCalendar();
+      renderSummary();
     });
   });
 
@@ -3360,6 +3390,7 @@ function renderDeadlines() {
         if (!hidden.includes(id)) lsSet('deadlines:hidden', [...hidden, id]);
       }
       renderDeadlines();
+      renderCalendar();
     });
   });
 }
