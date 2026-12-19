@@ -2232,6 +2232,7 @@ function normalizeRemoteClass(raw) {
     subject: raw.subject || '',
     days,
     timetable: tt,
+    timetablePhases: Array.isArray(raw.timetablePhases) ? raw.timetablePhases : null,
     time: firstTime || raw.schedule || '시간 미정',
     startDate: raw.startDate || '',
     endDate: raw.endDate || ''
@@ -2525,7 +2526,17 @@ function getClassesForDate(dateStr, includeSkipped = false) {
   const d = parseDate(dateStr);
   const dow = d.getDay();
   const ovs = getClassOverrides(dateStr);
-  return getClasses().filter(c => {
+  return getClasses().map(c => {
+    if (Array.isArray(c.timetablePhases) && dateStr) {
+      const ph = c.timetablePhases.find(p => p && (!p.startDate || dateStr >= p.startDate) && (!p.endDate || dateStr <= p.endDate));
+      if (ph && ph.timetable) {
+        const phDays = Object.keys(ph.timetable).map(Number).filter(n => !isNaN(n));
+        const phTime = ph.timetable[String(dow)] || '';
+        return { ...c, timetable: ph.timetable, days: phDays, time: phTime || c.time };
+      }
+    }
+    return c;
+  }).filter(c => {
     if (!c.days.includes(dow)) return false;
     if (c.endDate && dateStr > c.endDate) return false;
     if (!includeSkipped && ovs[c.id]?.skipped) return false;
