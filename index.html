@@ -2214,7 +2214,7 @@
 
 <script>
 const DEFAULT_CLASSES = [
-  { id: 'c4', name: '고1 alpha반', subject: '공통수학2/미적분1', days: [1,2,3,4,5], time: '10:00-11:30', startDate: '2027-01-04', endDate: '2027-02-26' },
+  { id: 'c4', name: '🌟 예비고1 alpha반', subject: '공통수학2/미적분1', days: [1,2,3,4,5], time: '10:00-11:30', startDate: '2027-01-08', endDate: '2027-02-26' },
   { id: 'c3', name: '예비고3 물화생(진로)반', subject: '물화생(진로)', days: [2,3,4], time: '15:00-16:00', startDate: '2027-01-04', endDate: '2027-07-01' },
   { id: 'c2', name: '예비고2 물화생(일반)반', subject: '물화생(일반)', days: [6], time: '10:00-13:00', startDate: '2027-01-09', endDate: '2027-12-25' },
   { id: 'c1', name: '예비고1 통합과학반', subject: '통합과학', days: [6], time: '15:00-18:00', startDate: '2026-12-05', endDate: '2027-12-25' },
@@ -3698,10 +3698,15 @@ function renderTimetableGrid() {
   const eventsByDow = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 0: [] };
   let minM = 10 * 60, maxM = 24 * 60;
   allCls.forEach(c => {
-    dows.forEach(dow => {
+    dows.forEach((dow, idx) => {
+      const ds = weekDates[idx];
+      if (!ttShowAll && ds) {
+        if (c.startDate && ds < c.startDate) return;
+        if (c.endDate && ds > c.endDate) return;
+      }
       if (!c.days.includes(dow)) return;
       if (closedByDow[dow]) return;
-      const tStr = getClassTime(c, dow);
+      const tStr = getClassTime(c, dow, ds);
       const rng = parseTimeRangeMin(tStr);
       if (!rng) return;
       const [s, e] = rng;
