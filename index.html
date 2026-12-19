@@ -3779,16 +3779,7 @@ function renderTimetableGrid() {
   maxM = Math.ceil(maxM / 30) * 30;
   const totalSlots = Math.max(1, (maxM - minM) / 30);
 
-  // 휴무 열은 하나로 묶되, 그 날 개인 일정은 안에 그대로 비춘다.
-  const closedCellHtml = {};
-  dows.forEach((dow, idx) => {
-    if (!closedByDow[dow]) return;
-    const ds = weekDates[idx];
-    const personal = getSchedulesForDate(ds).filter(s => s && s.title && !String(s.title).includes('식사'));
-    const list = personal.slice(0, 5).map(s => `<div style="font-size:9.5px; font-weight:700; color:#475569; margin-top:4px; line-height:1.3;">• ${escapeHtml(s.title)}${s.time ? `<br><span style="font-weight:600; font-family:'JetBrains Mono',monospace; font-size:9px;">${escapeHtml(s.time)}</span>` : ''}</div>`).join('');
-    closedCellHtml[dow] = `<td rowspan="${totalSlots}" style="padding:6px 2px; background:#fef2f2; border:1px dashed #fecaca; color:#b91c1c; text-align:center; vertical-align:top; font-size:11px; font-weight:800; line-height:1.35;">🏫<br>휴무<br><span style="font-size:9.5px; font-weight:600; opacity:.85;">${escapeHtml(closedByDow[dow])}</span>${list}</td>`;
-  });
-
+  // 휴무일 헤더에 사유 표시, 열은 통으로 묶지 않고 개인 일정이 제 시간 칸에 그려지게 둔다.
   const ths = dows.map((d, idx) => {
     const dsFull = weekDates[idx] || '';
     const dtStr = dsFull.slice(5).replace('-', '/');
@@ -3797,7 +3788,8 @@ function renderTimetableGrid() {
     const thBg = isClosedCol
       ? 'background:#fee2e2; color:#b91c1c;'
       : (isTodayCol ? 'background:var(--accent-soft); color:var(--accent-text);' : 'background:var(--surface-2);');
-    return `<th style="padding:4px 3px; ${thBg} border:1px solid var(--border); font-size:12px; font-weight:800; line-height:1.25;"><div style="font-size:10px; font-weight:600; color:${isClosedCol ? '#b91c1c' : (isTodayCol ? 'var(--accent-text)' : 'var(--text-sub)')};">${dtStr}</div>${DOW_NAMES[d]}</th>`;
+    const closedTag = isClosedCol ? `<div style="font-size:9px; font-weight:700; color:#b91c1c; opacity:.9; margin-top:1px;">🏫 ${escapeHtml(closedByDow[d])}</div>` : '';
+    return `<th style="padding:4px 3px; ${thBg} border:1px solid var(--border); font-size:12px; font-weight:800; line-height:1.25;"><div style="font-size:10px; font-weight:600; color:${isClosedCol ? '#b91c1c' : (isTodayCol ? 'var(--accent-text)' : 'var(--text-sub)')};">${dtStr}</div>${DOW_NAMES[d]}${closedTag}</th>`;
   }).join('');
   const timeTh = `<th style="padding:6px 3px; background:var(--bg-soft); border:1px solid var(--border); font-size:10.5px; width:44px; color:var(--text-sub);">시간</th>`;
 
@@ -3811,11 +3803,6 @@ function renderTimetableGrid() {
     const tds = [];
     for (const dow of dows) {
       if (skip[dow][i]) continue;
-      if (closedByDow[dow]) {
-        for (let k = 1; k < totalSlots; k++) skip[dow][k] = true;
-        tds.push(closedCellHtml[dow]);
-        continue;
-      }
       const ev = eventsByDow[dow].find(x => x.s >= slotStart && x.s < slotStart + 30);
       if (ev) {
         const span = Math.max(1, Math.round((ev.e - ev.s) / 30));
@@ -3831,7 +3818,8 @@ function renderTimetableGrid() {
           ${startTag}
         </td>`);
       } else {
-        tds.push(`<td style="height:20px; border:1px dashed var(--border); background:var(--card);"></td>`);
+        const emptyBg = closedByDow[dow] ? 'rgba(254,226,226,0.28)' : 'var(--card)';
+        tds.push(`<td style="height:20px; border:1px dashed var(--border); background:${emptyBg};"></td>`);
       }
     }
     rows.push(`<tr style="height:20px;">${tLabel}${tds.join('')}${tLabel}</tr>`);
