@@ -2947,20 +2947,167 @@ function renderClassRoutines() {
     </div>`;
   }).join('');
 
+  const pendingMakeups = [];
+  try {
+    const classMap = new Map(getClasses().map(c => [c.id, c]));
+    const seenMk = new Set();
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(DAILY_PREFIX + 'classOv:')) continue;
+      const dStr = k.slice((DAILY_PREFIX + 'classOv:').length);
+      if (dStr === selectedDate) continue;
+      const ovObj = lsGet(`classOv:${dStr}`, {});
+      Object.entries(ovObj || {}).forEach(([cid, ov]) => {
+        if (!ov || !ov.skipped || ov.makeupDone) return;
+        const uniq = `${dStr}:${cid}`;
+        if (seenMk.has(uniq)) return;
+        seenMk.add(uniq);
+        const clsObj = classMap.get(cid);
+        if (!clsObj) return;
+        pendingMakeups.push({ date: dStr, cls: clsObj, ov });
+      });
+    }
+    pendingMakeups.sort((a, b) => a.date.localeCompare(b.date));
+  } catch (e) {}
+
   const skippedHtml = skipped.length ? `
     <div style="background:var(--bg-soft); border:1px dashed var(--border); border-radius:12px; padding:10px 12px; margin-top:8px;">
-      <div style="font-size:12px; font-weight:700; color:var(--text-sub); margin-bottom:4px;">🚫 오늘 휴강 처리된 수업</div>
-      ${skipped.map(c => `<div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:3px 0;">
-        <span style="text-decoration:line-through; color:var(--text-sub);">${c.name}</span>
-        <button type="button" class="btn btn-soft btn-sm" data-restore-cls="${c.id}" style="padding:3px 8px; font-size:11px;">↩️ 복구</button>
-      </div>`).join('')}
+      <div style="font-size:12px; font-weight:700; color:var(--text-sub); margin-bottom:6px;">🚫 오늘 휴강 처리된 수업</div>
+      ${skipped.map(c => {
+        const ov = ovs[c.id] || {};
+        const statusBadge = ov.makeupDone
+          ? `<span class="badge badge-live" style="background:#dcfce7; color:#15803d;">✅ 보강 완료${ov.makeupDate ? ` (${ov.makeupDate.slice(5).replace('-','/')})` : ''}</span>`
+          : (ov.makeupDate
+            ? `<span class="badge" style="background:#ede9fe; color:#6d28d9;">📅 보강 ${ov.makeupDate.slice(5).replace('-','/')}${ov.makeupTime ? ` ${ov.makeupTime}` : ''}</span>`
+            : `<span class="badge" style="background:#fef3c7; color:#b45309;">⏳ 보강 미정</span>`);
+        return `<div style="padding:6px 0; border-top:1px solid var(--border);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:13px;">
+              <span style="text-decoration:line-through; color:var(--text-sub); font-weight:700;">${escapeHtml(c.name)}</span>
+              ${statusBadge}
+            </div>
+            <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-soft btn-sm" data-makeup-cls="${c.id}" data-makeup-date="${selectedDate}" style="padding:3px 7px; font-size:11px;">📅 보강·사유</button>
+              <button type="button" class="btn btn-sm ${ov.makeupDone ? 'btn-soft' : 'btn-primary'}" data-toggle-mkdone="${c.id}" data-toggle-mkdate="${selectedDate}" style="padding:3px 7px; font-size:11px;">${ov.makeupDone ? '↩️ 미완료' : '✅ 보강완료'}</button>
+              <button type="button" class="btn btn-soft btn-sm" data-restore-cls="${c.id}" style="padding:3px 7px; font-size:11px;">↩️ 복구</button>
+            </div>
+          </div>
+          ${ov.skipReason ? `<div style="font-size:12px; color:var(--text-sub); margin-top:3px;">사유: ${escapeHtml(ov.skipReason)}</div>` : ''}
+        </div>`;
+      }).join('')}
     </div>` : '';
 
-  listEl.innerHTML = openNote + (activeHtml || (!skipped.length ? '' : '')) + skippedHtml;
+  const pendingMakeupsHtml = pendingMakeups.length ? `
+    <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:10px 12px; margin-top:8px;">
+      <div style="font-size:12px; font-weight:800; color:#92400e; margin-bottom:6px;">⏳ 다른 날 휴강 · 보강 대기 (${pendingMakeups.length}건)</div>
+      ${pendingMakeups.map(({ date, cls, ov }) => `
+        <div style="padding:6px 0; border-top:1px solid #fde68a;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            <div style="font-size:12.5px;">
+              <strong>${date.slice(5).replace('-','/')} ${escapeHtml(cls.name)}</strong>
+              ${ov.makeupDate ? `<span class="badge" style="background:#ede9fe; color:#6d28d9; margin-left:4px;">📅 ${ov.makeupDate.slice(5).replace('-','/')}${ov.makeupTime ? ` ${ov.makeupTime}` : ''}</span>` : `<span class="badge" style="background:#fef3c7; color:#b45309; margin-left:4px;">보강 미정</span>`}
+            </div>
+            <div style="display:flex; align-items:center; gap:4px;">
+              <button type="button" class="btn btn-soft btn-sm" data-makeup-cls="${cls.id}" data-makeup-date="${date}" style="padding:3px 7px; font-size:11px;">📅 보강·사유</button>
+              <button type="button" class="btn btn-primary btn-sm" data-toggle-mkdone="${cls.id}" data-toggle-mkdate="${date}" style="padding:3px 7px; font-size:11px;">✅ 보강완료</button>
+            </div>
+          </div>
+          ${ov.skipReason ? `<div style="font-size:11.5px; color:#78350f; margin-top:2px;">사유: ${escapeHtml(ov.skipReason)}</div>` : ''}
+        </div>
+      `).join('')}
+    </div>` : '';
+
+  listEl.innerHTML = openNote + (activeHtml || (!skipped.length ? '' : '')) + skippedHtml + pendingMakeupsHtml;
 
   listEl.querySelectorAll('[data-hol-close]').forEach(b => {
     b.addEventListener('click', () => { setHolidayOpen(b.dataset.holClose, false); renderAll(); });
   });
+
+  function buildMakeupTimeOpts(selected) {
+    const out = ['<option value="">시간 선택</option>'];
+    for (let h = 8; h <= 23; h++) {
+      for (const m of ['00', '30']) {
+        if (h === 23 && m === '30') continue;
+        const t = `${String(h).padStart(2, '0')}:${m}`;
+        out.push(`<option value="${t}"${t === selected ? ' selected' : ''}>${t}</option>`);
+      }
+    }
+    return out.join('');
+  }
+
+  function openSkipMakeupBox(cid, targetDate) {
+    const c = getClasses().find(x => x.id === cid);
+    if (!c) return;
+    const m = getClassOverrides(targetDate);
+    const ov = m[cid] || {};
+    const prevBox = document.getElementById('skipMakeupInlineBox');
+    if (prevBox) prevBox.remove();
+    const parts = (ov.makeupTime || '').split('-');
+    const curStart = (parts[0] || '').trim();
+    const curEnd = (parts[1] || '').trim();
+    const wrap = document.createElement('div');
+    wrap.id = 'skipMakeupInlineBox';
+    wrap.style.cssText = 'background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:10px 12px; margin-top:8px;';
+    wrap.innerHTML = `
+      <div style="font-size:12.5px; font-weight:800; margin-bottom:8px;">📅 ${escapeHtml(c.name)} (${targetDate.slice(5).replace('-','/')} 휴강) · 사유 및 보강 일정</div>
+      <div style="margin-bottom:6px;">
+        <input class="input" id="skipReasonInp" value="${escapeHtml(ov.skipReason || '')}" placeholder="휴강 사유 (예: 학생 개인 사정, 시험 기간 등)">
+      </div>
+      <div style="display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:6px; margin-bottom:8px;">
+        <input type="date" class="input" id="makeupDateInp" value="${escapeHtml(ov.makeupDate || '')}">
+        <select class="input" id="makeupStartSel">${buildMakeupTimeOpts(curStart)}</select>
+        <select class="input" id="makeupEndSel">${buildMakeupTimeOpts(curEnd)}</select>
+      </div>
+      <div style="display:flex; gap:6px; justify-content:flex-end;">
+        <button type="button" class="btn btn-soft btn-sm" id="skipMakeupCancelBtn">닫기</button>
+        <button type="button" class="btn btn-primary btn-sm" id="skipMakeupSaveBtn">저장</button>
+      </div>`;
+    listEl.appendChild(wrap);
+    document.getElementById('skipMakeupCancelBtn').addEventListener('click', () => wrap.remove());
+    document.getElementById('skipMakeupSaveBtn').addEventListener('click', () => {
+      const reason = document.getElementById('skipReasonInp').value.trim();
+      const mkDate = document.getElementById('makeupDateInp').value.trim();
+      const sT = document.getElementById('makeupStartSel').value.trim();
+      const eT = document.getElementById('makeupEndSel').value.trim();
+      const mkTime = (sT && eT) ? `${sT}-${eT}` : (sT || eT || '');
+      const latest = getClassOverrides(targetDate);
+      const curOv = latest[cid] || { skipped: true };
+      const oldMkDate = curOv.makeupDate || '';
+      const oldSchedId = curOv.makeupSchedId || '';
+      if (oldMkDate && oldSchedId && oldMkDate !== mkDate) {
+        const oldList = getOnceSchedules(oldMkDate).filter(x => x.id !== oldSchedId);
+        saveOnceSchedules(oldMkDate, oldList);
+      }
+      let newSchedId = oldSchedId;
+      if (mkDate) {
+        newSchedId = oldSchedId || `mk_${cid}_${targetDate}`;
+        const list = getOnceSchedules(mkDate).filter(x => x.id !== newSchedId);
+        list.push({
+          id: newSchedId,
+          title: `${c.name} 보강 (${targetDate.slice(5).replace('-','/')} 휴강)`,
+          time: mkTime,
+          note: reason ? `휴강 사유: ${reason}` : '',
+          color: '#7c3aed',
+          done: !!curOv.makeupDone,
+          makeupSource: { date: targetDate, classId: cid }
+        });
+        saveOnceSchedules(mkDate, list);
+      } else if (oldMkDate && oldSchedId) {
+        saveOnceSchedules(oldMkDate, getOnceSchedules(oldMkDate).filter(x => x.id !== oldSchedId));
+        newSchedId = '';
+      }
+      latest[cid] = {
+        ...curOv,
+        skipped: true,
+        skipReason: reason,
+        makeupDate: mkDate,
+        makeupTime: mkTime,
+        makeupSchedId: newSchedId
+      };
+      saveClassOverrides(targetDate, latest);
+      renderAll();
+    });
+  }
 
   listEl.querySelectorAll('.check-item').forEach(el => {
     el.addEventListener('click', () => {
@@ -2969,16 +3116,45 @@ function renderClassRoutines() {
   });
   listEl.querySelectorAll('[data-skip-cls]').forEach(b => {
     b.addEventListener('click', () => {
+      const cid = b.dataset.skipCls;
       const m = getClassOverrides(selectedDate);
-      m[b.dataset.skipCls] = { ...(m[b.dataset.skipCls] || {}), skipped: true };
+      m[cid] = { ...(m[cid] || {}), skipped: true };
       saveClassOverrides(selectedDate, m);
+      renderAll();
+      openSkipMakeupBox(cid, selectedDate);
+    });
+  });
+  listEl.querySelectorAll('[data-makeup-cls]').forEach(b => {
+    b.addEventListener('click', () => openSkipMakeupBox(b.dataset.makeupCls, b.dataset.makeupDate || selectedDate));
+  });
+  listEl.querySelectorAll('[data-toggle-mkdone]').forEach(b => {
+    b.addEventListener('click', () => {
+      const cid = b.dataset.toggleMkdone;
+      const dStr = b.dataset.toggleMkdate || selectedDate;
+      const m = getClassOverrides(dStr);
+      if (!m[cid]) return;
+      const nextDone = !m[cid].makeupDone;
+      m[cid] = { ...m[cid], makeupDone: nextDone };
+      saveClassOverrides(dStr, m);
+      if (m[cid].makeupDate && m[cid].makeupSchedId) {
+        const list = getOnceSchedules(m[cid].makeupDate).map(x =>
+          x.id === m[cid].makeupSchedId ? { ...x, done: nextDone } : x
+        );
+        saveOnceSchedules(m[cid].makeupDate, list);
+      }
       renderAll();
     });
   });
   listEl.querySelectorAll('[data-restore-cls]').forEach(b => {
     b.addEventListener('click', () => {
+      const cid = b.dataset.restoreCls;
       const m = getClassOverrides(selectedDate);
-      if (m[b.dataset.restoreCls]) m[b.dataset.restoreCls].skipped = false;
+      if (m[cid]) {
+        if (m[cid].makeupDate && m[cid].makeupSchedId) {
+          saveOnceSchedules(m[cid].makeupDate, getOnceSchedules(m[cid].makeupDate).filter(x => x.id !== m[cid].makeupSchedId));
+        }
+        m[cid].skipped = false;
+      }
       saveClassOverrides(selectedDate, m);
       renderAll();
     });
