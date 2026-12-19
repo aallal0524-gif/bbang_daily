@@ -2725,9 +2725,20 @@ function renderReportWeekNav() {
 function getDayStats(dateStr, includeUpcoming = true) {
   const d = parseDate(dateStr);
   const dow = d.getDay();
-  const classes = isAcademyClosed(dateStr) ? [] : getClasses().filter(c => {
+  const ovs = getClassOverrides(dateStr);
+  const classes = isAcademyClosed(dateStr) ? [] : getClasses().map(c => {
+    if (Array.isArray(c.timetablePhases) && dateStr) {
+      const ph = c.timetablePhases.find(p => p && (!p.startDate || dateStr >= p.startDate) && (!p.endDate || dateStr <= p.endDate));
+      if (ph && ph.timetable) {
+        const phDays = Object.keys(ph.timetable).map(Number).filter(n => !isNaN(n));
+        return { ...c, days: phDays };
+      }
+    }
+    return c;
+  }).filter(c => {
     if (!c.days.includes(dow)) return false;
     if (c.endDate && dateStr > c.endDate) return false;
+    if (ovs[c.id]?.skipped) return false;
     if (!includeUpcoming && c.startDate && dateStr < c.startDate) return false;
     return true;
   });
