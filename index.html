@@ -4886,26 +4886,71 @@ function bindAttList(box) {
   });
 }
 
+let _attViewMode = 'cal';
+
 function renderAttMonth() {
   const y = _attMonth.y, m = _attMonth.m;
   const label = document.getElementById('attMonthLabel');
   if (label) label.textContent = `${y}년 ${m + 1}월`;
   const prefix = `${y}-${String(m + 1).padStart(2, '0')}`;
   const list = getAttendanceAll().filter(r => r.date.startsWith(prefix)).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const recMap = new Map(list.map(r => [r.date, r]));
   const box = document.getElementById('attMonthList');
+  const t = todayStr();
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+
   if (box) {
-    box.innerHTML = list.length
-      ? list.map(attListItem).join('')
-      : `<div class="rec-empty">이 달 출근 기록이 아직 없어요.<br>오늘 탭에서 출근을 누르거나, 위에서 직접 추가할 수 있어요.</div>`;
-    bindAttList(box);
+    const toggleHtml = `
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+        <span style="font-size:11.5px; color:var(--text-sub); font-weight:700;">이번 달 출근 <strong style="color:#059669;">${list.length}일</strong></span>
+        <div style="display:flex; gap:4px;">
+          <button type="button" class="toggle-chip ${_attViewMode === 'cal' ? 'on' : ''}" id="attModeCalBtn" style="padding:3px 9px; font-size:11px;">📅 달력</button>
+          <button type="button" class="toggle-chip ${_attViewMode === 'list' ? 'on' : ''}" id="attModeListBtn" style="padding:3px 9px; font-size:11px;">📋 목록</button>
+        </div>
+      </div>`;
+
+    if (_attViewMode === 'list') {
+      box.innerHTML = toggleHtml + (list.length
+        ? list.map(attListItem).join('')
+        : `<div class="rec-empty">이 달 출근 기록이 아직 없어요.<br>오늘 탭에서 출근을 누르거나, 위에서 직접 추가할 수 있어요.</div>`);
+      bindAttList(box);
+    } else {
+      const firstDow = new Date(y, m, 1).getDay();
+      const dowHeaders = ['일','월','화','수','목','금','토'].map((d, i) =>
+        `<div style="text-align:center; font-size:11px; font-weight:800; padding:3px 0; color:${i === 0 ? '#dc2626' : (i === 6 ? '#2563eb' : 'var(--text-sub)')};">${d}</div>`
+      ).join('');
+      const cells = [];
+      for (let i = 0; i < firstDow; i++) cells.push(`<div></div>`);
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${prefix}-${String(d).padStart(2, '0')}`;
+        const dow = (firstDow + d - 1) % 7;
+        const rec = recMap.get(ds);
+        const isToday = ds === t;
+        const isFuture = ds > t;
+        const dayColor = dow === 0 ? '#dc2626' : (dow === 6 ? '#2563eb' : 'var(--text)');
+        const bg = rec ? '#ecfdf5' : (isFuture ? 'transparent' : 'var(--bg-soft)');
+        const bd = isToday ? '1.5px solid var(--accent)' : (rec ? '1px solid #86efac' : '1px solid var(--border)');
+        cells.push(`
+          <button type="button" data-att-cal="${ds}" style="display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:3px; min-height:50px; padding:5px 2px; border-radius:9px; background:${bg}; border:${bd}; cursor:pointer; opacity:${isFuture && !rec ? 0.45 : 1}; font-family:inherit;">
+            <span style="font-size:11.5px; font-weight:${isToday || rec ? '800' : '600'}; color:${dayColor}; line-height:1;">${d}</span>
+            ${rec ? `<span style="font-size:10px; font-weight:800; font-family:'JetBrains Mono',monospace; color:#047857; background:#d1fae5; padding:1px 4px; border-radius:5px; line-height:1.2; letter-spacing:-0.3px;">${escapeHtml(rec.time || '출근')}</span>${rec.memo ? `<span style="width:4px; height:4px; border-radius:50%; background:#059669;"></span>` : ''}` : ''}
+          </button>`);
+      }
+      box.innerHTML = toggleHtml + `
+        <div style="display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; margin-bottom:4px;">${dowHeaders}</div>
+        <div style="display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px;">${cells.join('')}</div>`;
+      box.querySelectorAll('[data-att-cal]').forEach(b => {
+        b.addEventListener('click', () => openAttForm(b.dataset.attCal));
+      });
+    }
+    box.querySelector('#attModeCalBtn')?.addEventListener('click', () => { _attViewMode = 'cal'; renderAttMonth(); });
+    box.querySelector('#attModeListBtn')?.addEventListener('click', () => { _attViewMode = 'list'; renderAttMonth(); });
   }
 
   // 누락된 날짜 (오늘까지) — 이 달에 기록이 하나라도 있을 때만 안내
   const missWrap = document.getElementById('attMissingWrap');
   if (!missWrap) return;
   if (!list.length) { missWrap.innerHTML = ''; return; }
-  const t = todayStr();
-  const daysInMonth = new Date(y, m + 1, 0).getDate();
   const have = new Set(list.map(r => r.date));
   const missing = [];
   for (let d = 1; d <= daysInMonth; d++) {
@@ -4915,6 +4960,10 @@ function renderAttMonth() {
   }
   if (!missing.length) {
     missWrap.innerHTML = `<div style="margin-top:10px; font-size:11.5px; color:var(--green); font-weight:700;">✓ 이 달은 빠짐 없이 기록돼 있어요.</div>`;
+    return;
+  }
+  if (_attViewMode === 'cal') {
+    missWrap.innerHTML = `<div style="margin-top:8px; font-size:11.5px; color:var(--text-sub); font-weight:600;">기록 없는 날 ${missing.length}일 · 달력에서 날짜를 누르면 바로 추가·수정돼요</div>`;
     return;
   }
   const show = missing.slice(-10);
