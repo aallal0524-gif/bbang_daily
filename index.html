@@ -1716,6 +1716,17 @@
         <h2 class="card-title">📊 주간 완료율 리포트</h2>
         <span class="badge badge-info" id="weeklyRangeBadge">-</span>
       </div>
+      <div class="tt-week-nav" id="repWeekNav" style="margin-bottom:10px;">
+        <button type="button" class="icon-btn" id="repPrevWeekBtn" aria-label="이전 주">‹</button>
+        <div class="tt-week-center">
+          <div class="tt-week-range" id="repWeekRangeLabel">-</div>
+          <div class="tt-week-meta">
+            <span class="tt-week-rel" id="repWeekRelLabel">이번 주</span>
+            <button type="button" class="tt-week-return hidden" id="repThisWeekBtn">↩ 이번 주로</button>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" id="repNextWeekBtn" aria-label="다음 주">›</button>
+      </div>
       <div class="stat-grid">
         <div class="stat-box">
           <div class="stat-val" id="statWeekRate">0%</div>
@@ -1732,6 +1743,7 @@
       </div>
       <div class="chart-bars" id="weeklyChart"></div>
       <div style="display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:8px;" id="weeklyChartDays"></div>
+      <div id="weeklyDayDetail" class="hidden" style="margin-top:12px; padding:12px; border-radius:12px; background:var(--bg-soft); border:1px solid var(--border);"></div>
     </div>
 
     <div class="card">
@@ -2208,7 +2220,7 @@
   <button class="tab-btn" data-tab="calendar"><span class="tab-ico">📆</span><span>월간</span></button>
   <button class="tab-btn" data-tab="exams"><span class="tab-ico">📝</span><span>시험</span></button>
   <button class="tab-btn" data-tab="deadlines"><span class="tab-ico">🔔</span><span>마감</span></button>
-  <button class="tab-btn" data-tab="weekly"><span class="tab-ico">📊</span><span>리포트</span></button>
+  <button class="tab-btn" data-tab="weekly"><span class="tab-ico">🗓️</span><span>시간표/완료율</span></button>
   <button class="tab-btn" data-tab="records"><span class="tab-ico">📔</span><span>기록</span></button>
 </nav>
 
@@ -2689,15 +2701,23 @@ function renderReportWeekNav() {
   const week = getReportWeekDates();
   const a = parseDate(week[0]);
   const b = parseDate(week[6]);
-  const rangeEl = document.getElementById('ttWeekRangeLabel');
-  if (rangeEl) rangeEl.textContent = `${a.getMonth()+1}/${a.getDate()}(${DOW_NAMES[a.getDay()]}) ~ ${b.getMonth()+1}/${b.getDate()}(${DOW_NAMES[b.getDay()]})`;
-  const relEl = document.getElementById('ttWeekRelLabel');
-  if (relEl) {
-    relEl.textContent = reportWeekRelLabel();
-    relEl.classList.toggle('is-off', reportWeekOffset !== 0);
-  }
-  const backBtn = document.getElementById('ttThisWeekBtn');
-  if (backBtn) backBtn.classList.toggle('hidden', reportWeekOffset === 0);
+  const rangeStr = `${a.getMonth()+1}/${a.getDate()}(${DOW_NAMES[a.getDay()]}) ~ ${b.getMonth()+1}/${b.getDate()}(${DOW_NAMES[b.getDay()]})`;
+  const relStr = reportWeekRelLabel();
+  ['ttWeekRangeLabel', 'repWeekRangeLabel'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = rangeStr;
+  });
+  ['ttWeekRelLabel', 'repWeekRelLabel'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.textContent = relStr;
+      el.classList.toggle('is-off', reportWeekOffset !== 0);
+    }
+  });
+  ['ttThisWeekBtn', 'repThisWeekBtn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden', reportWeekOffset === 0);
+  });
   const statLbl = document.getElementById('statClassCountLabel');
   if (statLbl) statLbl.textContent = reportWeekOffset === 0 ? '이번 주 수업' : '해당 주 수업';
 }
@@ -3492,10 +3512,78 @@ function renderSchoolExams() {
   }).join('');
 }
 
+let reportDetailDate = null;
+
+function renderWeeklyDayDetail(week) {
+  const box = document.getElementById('weeklyDayDetail');
+  if (!box) return;
+  if (!reportDetailDate || !week.includes(reportDetailDate)) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  const ds = reportDetailDate;
+  const dt = parseDate(ds);
+  const dow = dt.getDay();
+  const st = getDayStats(ds, showUpcoming);
+  const pct = st.total ? Math.round((st.done / st.total) * 100) : 0;
+
+  const classes = isAcademyClosed(ds) ? [] : getClasses().filter(c => {
+    if (!c.days.includes(dow)) return false;
+    if (c.endDate && ds > c.endDate) return false;
+    if (!showUpcoming && c.startDate && ds < c.startDate) return false;
+    return true;
+  });
+
+  const classHtml = classes.length ? classes.map(c => {
+    const stepsHtml = DEFAULT_CLASS_STEPS.map(s => {
+      const ok = isRoutineDone(ds, c.id, s.id);
+      return `<span style="display:inline-flex; align-items:center; gap:3px; padding:2px 7px; border-radius:999px; font-size:11px; font-weight:700; background:${ok ? '#dcfce7' : '#ffffff'}; color:${ok ? '#166534' : 'var(--text-sub)'}; border:1px solid ${ok ? '#86efac' : 'var(--border)'};">${ok ? '✅' : '⬜'} ${escapeHtml(s.label)}</span>`;
+    }).join(' ');
+    return `<div style="margin-bottom:6px;">
+      <div style="font-size:12px; font-weight:800; margin-bottom:4px;">🏫 ${escapeHtml(c.name)}</div>
+      <div style="display:flex; flex-wrap:wrap; gap:4px;">${stepsHtml}</div>
+    </div>`;
+  }).join('') : '';
+
+  const todos = getTodos(ds);
+  const doneTodos = todos.filter(t => t.done);
+  const todoPending = todos.filter(t => !t.done);
+  const todoHtml = todos.length ? `
+    <div style="margin-top:${classes.length ? '8px' : '0'};">
+      <div style="font-size:12px; font-weight:800; margin-bottom:4px;">📝 할 일 · 인강 (${doneTodos.length}/${todos.length})</div>
+      <div style="display:flex; flex-direction:column; gap:3px;">
+        ${doneTodos.map(t => `<div style="font-size:12px; color:#166534; font-weight:600;">✅ ${escapeHtml(t.title)}</div>`).join('')}
+        ${todoPending.map(t => `<div style="font-size:12px; color:var(--text-sub);">⬜ ${escapeHtml(t.title)}</div>`).join('')}
+      </div>
+    </div>
+  ` : '';
+
+  const emptyHtml = (!classes.length && !todos.length)
+    ? `<div style="font-size:12px; color:var(--text-sub);">이 날은 등록된 수업 루틴이나 할 일이 없어요.</div>`
+    : '';
+
+  box.classList.remove('hidden');
+  box.innerHTML = `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid var(--border);">
+      <div style="font-size:13px; font-weight:800;">📌 ${dt.getMonth()+1}/${dt.getDate()}(${DOW_NAMES[dow]}) 완료 내역 · <span style="color:var(--accent);">${st.done}/${st.total} (${st.total ? pct + '%' : '-'})</span></div>
+      <button type="button" class="toggle-chip" id="closeWeeklyDayDetailBtn" style="padding:2px 8px; font-size:11px;">닫기</button>
+    </div>
+    ${classHtml}
+    ${todoHtml}
+    ${emptyHtml}
+  `;
+  document.getElementById('closeWeeklyDayDetailBtn')?.addEventListener('click', () => {
+    reportDetailDate = null;
+    renderWeekly();
+  });
+}
+
 function renderWeekly() {
   syncReportWeekOffset();
   const week = getReportWeekDates();
   document.getElementById('weeklyRangeBadge').textContent = `${week[0].slice(5).replace('-','/')} ~ ${week[6].slice(5).replace('-','/')}`;
+  if (reportDetailDate && !week.includes(reportDetailDate)) reportDetailDate = null;
 
   let sumTotal = 0, sumDone = 0, sumClasses = 0;
   const stats = week.map(ds => {
@@ -3513,17 +3601,28 @@ function renderWeekly() {
 
   document.getElementById('weeklyChart').innerHTML = stats.map(s => {
     const h = Math.max(4, Math.round((s.pct / 100) * 92));
-    return `<div class="bar-col">
-      <div class="bar-pct">${s.total ? s.pct + '%' : '-'}</div>
-      <div class="bar-rect" style="height:${s.total ? h : 4}px; opacity:${s.total ? 1 : 0.22};"></div>
+    const sel = reportDetailDate === s.ds;
+    return `<div class="bar-col" data-rep-day="${s.ds}" style="cursor:pointer; ${sel ? 'background:rgba(56,189,248,0.12); border-radius:8px; padding:2px 0;' : ''}">
+      <div class="bar-pct" style="${sel ? 'color:var(--accent); font-weight:800;' : ''}">${s.total ? s.pct + '%' : '-'}</div>
+      <div class="bar-rect" style="height:${s.total ? h : 4}px; opacity:${s.total ? 1 : 0.22}; ${sel ? 'box-shadow:0 0 0 2px var(--accent);' : ''}"></div>
     </div>`;
   }).join('');
 
   document.getElementById('weeklyChartDays').innerHTML = stats.map(s => {
     const dt = parseDate(s.ds);
-    return `<div class="bar-day">${DOW_NAMES[dt.getDay()]}</div>`;
+    const sel = reportDetailDate === s.ds;
+    return `<div class="bar-day" data-rep-day="${s.ds}" style="cursor:pointer; border-radius:8px; padding:3px 0; ${sel ? 'background:var(--accent); color:#fff; font-weight:800;' : ''}">${DOW_NAMES[dt.getDay()]}<div style="font-size:9.5px; opacity:${sel ? 0.95 : 0.65}; margin-top:1px;">${dt.getMonth()+1}/${dt.getDate()}</div></div>`;
   }).join('');
 
+  document.querySelectorAll('[data-rep-day]').forEach(el => {
+    el.addEventListener('click', () => {
+      const ds = el.dataset.repDay;
+      reportDetailDate = (reportDetailDate === ds) ? null : ds;
+      renderWeekly();
+    });
+  });
+
+  renderWeeklyDayDetail(week);
   renderTimetableGrid();
 }
 
@@ -4370,6 +4469,19 @@ document.getElementById('ttNextWeekBtn').addEventListener('click', () => {
   renderWeekly();
 });
 document.getElementById('ttThisWeekBtn').addEventListener('click', () => {
+  reportWeekOffset = 0;
+  _reportWeekSyncFor = selectedDate;
+  renderWeekly();
+});
+document.getElementById('repPrevWeekBtn')?.addEventListener('click', () => {
+  reportWeekOffset -= 1;
+  renderWeekly();
+});
+document.getElementById('repNextWeekBtn')?.addEventListener('click', () => {
+  reportWeekOffset += 1;
+  renderWeekly();
+});
+document.getElementById('repThisWeekBtn')?.addEventListener('click', () => {
   reportWeekOffset = 0;
   _reportWeekSyncFor = selectedDate;
   renderWeekly();
