@@ -8,45 +8,60 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="빵일상">
-<meta name="theme-color" content="#0ea5e9">
+<meta name="theme-color" content="#C98A55">
 <style>
   :root {
-    --bg: #f4f7fb;
+    --bg: #FDF8F1;
     --surface: #ffffff;
-    --surface-2: #f8fafc;
-    --text: #0f172a;
-    --text-sub: #64748b;
-    --border: #e2e8f0;
-    --accent: #0ea5e9;
-    --accent-soft: #e0f2fe;
-    --accent-text: #0369a1;
-    --green: #10b981;
-    --green-soft: #d1fae5;
-    --amber: #f59e0b;
-    --amber-soft: #fef3c7;
-    --rose: #f43f5e;
-    --rose-soft: #ffe4e6;
-    --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    --surface-2: #FAF0E2;
+    --text: #3A291C;
+    --text-sub: #8A7360;
+    --border: #EFE0CA;
+    --accent: #C98A55;
+    --accent-soft: #FBF0E4;
+    --accent-text: #A56A3A;
+    --green: #38A889;
+    --green-soft: #E6F8F2;
+    --amber: #D98E32;
+    --amber-soft: #FEF4E4;
+    --rose: #DF6B6B;
+    --rose-soft: #FDEFEF;
+    --shadow: 0 2px 12px rgba(201, 138, 85, 0.08);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0b1120;
-      --surface: #151e31;
-      --surface-2: #1c2841;
-      --text: #f1f5f9;
-      --text-sub: #94a3b8;
-      --border: #26344d;
-      --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.16);
-      --accent-text: #7dd3fc;
-      --green: #34d399;
-      --green-soft: rgba(52, 211, 153, 0.16);
-      --amber: #fbbf24;
-      --amber-soft: rgba(251, 191, 36, 0.16);
-      --rose: #fb7185;
-      --rose-soft: rgba(251, 113, 133, 0.16);
+      --bg: #1B1611;
+      --surface: #251E17;
+      --surface-2: #30271E;
+      --text: #F7EFE7;
+      --text-sub: #B8A492;
+      --border: #423528;
+      --accent: #E0A875;
+      --accent-soft: rgba(224, 168, 117, 0.16);
+      --accent-text: #F0C49A;
+      --green: #64CBAE;
+      --green-soft: rgba(100, 203, 174, 0.16);
+      --amber: #F5B864;
+      --amber-soft: rgba(245, 184, 100, 0.16);
+      --rose: #F28B8B;
+      --rose-soft: rgba(242, 139, 139, 0.16);
       --shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
     }
+  }
+  /* 탭별 파스텔 테마 */
+  :root[data-theme="bread"] { --bg:#FDF8F1; --surface-2:#FAF0E2; --border:#EFE0CA; --text:#3A291C; --text-sub:#8A7360; --accent:#C98A55; --accent-soft:#FBF0E4; --accent-text:#A56A3A; }
+  :root[data-theme="sky"] { --bg:#F4F8FD; --surface-2:#ECF4FC; --border:#D8E6F5; --text:#1E2D3D; --text-sub:#687A8E; --accent:#5B9BD5; --accent-soft:#E6F1FC; --accent-text:#3B76AC; }
+  :root[data-theme="lavender"] { --bg:#F8F6FD; --surface-2:#F2EEFC; --border:#E5DDF7; --text:#2A233D; --text-sub:#756C8E; --accent:#8B72C8; --accent-soft:#EFEAFD; --accent-text:#6C52AB; }
+  :root[data-theme="peach"] { --bg:#FDF6F2; --surface-2:#FBF0E8; --border:#F4DFD0; --text:#3B271E; --text-sub:#8B7062; --accent:#D9825B; --accent-soft:#FDEFE6; --accent-text:#B55F3B; }
+  :root[data-theme="sage"] { --bg:#F5F9F5; --surface-2:#EBF3EC; --border:#D9E8DA; --text:#1F3025; --text-sub:#687D6F; --accent:#5A9B78; --accent-soft:#E8F5ED; --accent-text:#3D7A59; }
+  :root[data-theme="rose"] { --bg:#FDF5F8; --surface-2:#FAECF2; --border:#F3DBE4; --text:#3A222C; --text-sub:#8C6B78; --accent:#C96F8C; --accent-soft:#FCEAF0; --accent-text:#A34D69; }
+  @media (prefers-color-scheme: dark) {
+    :root[data-theme="bread"] { --bg:#1B1611; --surface:#251E17; --surface-2:#30271E; --border:#423528; --text:#F7EFE7; --text-sub:#B8A492; --accent:#E0A875; --accent-soft:rgba(224,168,117,0.16); --accent-text:#F0C49A; }
+    :root[data-theme="sky"] { --bg:#111824; --surface:#192334; --surface-2:#212E42; --border:#2D3D56; --text:#EFF4FA; --text-sub:#98A9BE; --accent:#7CB5EC; --accent-soft:rgba(124,181,236,0.16); --accent-text:#A6D0F7; }
+    :root[data-theme="lavender"] { --bg:#161422; --surface:#201D30; --surface-2:#2A263F; --border:#3B3557; --text:#F2EFFA; --text-sub:#A79EC2; --accent:#B19CE6; --accent-soft:rgba(177,156,230,0.16); --accent-text:#CEC0F2; }
+    :root[data-theme="peach"] { --bg:#1D1512; --surface:#281E1A; --surface-2:#352722; --border:#48362F; --text:#FAF0EC; --text-sub:#BD9E92; --accent:#EDA17E; --accent-soft:rgba(237,161,126,0.16); --accent-text:#F6C1A8; }
+    :root[data-theme="sage"] { --bg:#121A15; --surface:#1A261E; --surface-2:#223227; --border:#314738; --text:#ECF5EF; --text-sub:#98B2A1; --accent:#7DC49D; --accent-soft:rgba(125,196,157,0.16); --accent-text:#A5DBC0; }
+    :root[data-theme="rose"] { --bg:#1D1318; --surface:#291B22; --surface-2:#36232C; --border:#4A313D; --text:#FAEEF2; --text-sub:#BC99A5; --accent:#E495AF; --accent-soft:rgba(228,149,175,0.16); --accent-text:#F1B9CC; }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -1472,7 +1487,7 @@
 <div class="app">
   <header class="header">
     <div class="brand">
-      <div class="brand-icon">📋</div>
+      <img class="brand-icon" src="icon-192.png?v=1" alt="빵일상" style="object-fit:cover;padding:0;border:1px solid var(--border);background:transparent;">
       <div>
         <h1>빵일상</h1>
         <p id="headerSub">학원 루틴 · 개인 할 일 · 마감 알림</p>
@@ -7131,9 +7146,11 @@ document.addEventListener('keydown', e => {
 });
 
 const TAB_VIEWS = { today: 'viewToday', calendar: 'viewCalendar', exams: 'viewExams', deadlines: 'viewDeadlines', weekly: 'viewWeekly', records: 'viewRecords' };
+const TAB_THEMES = { today: 'bread', calendar: 'sky', exams: 'lavender', deadlines: 'peach', weekly: 'sage', records: 'rose' };
 function switchTab(tab) {
   activeTab = tab;
   const target = TAB_VIEWS[tab] ? tab : 'today';
+  document.documentElement.setAttribute('data-theme', TAB_THEMES[target] || 'bread');
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === target));
   Object.keys(TAB_VIEWS).forEach(k => {
     const el = document.getElementById(TAB_VIEWS[k]);
@@ -7142,6 +7159,7 @@ function switchTab(tab) {
   renderAll();
   window.scrollTo({ top: 0 });
 }
+document.documentElement.setAttribute('data-theme', 'bread');
 
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
