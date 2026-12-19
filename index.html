@@ -2976,10 +2976,12 @@ function renderClassRoutines() {
       ${skipped.map(c => {
         const ov = ovs[c.id] || {};
         const statusBadge = ov.makeupDone
-          ? `<span class="badge badge-live" style="background:#dcfce7; color:#15803d;">✅ 보강 완료${ov.makeupDate ? ` (${ov.makeupDate.slice(5).replace('-','/')})` : ''}</span>`
-          : (ov.makeupDate
-            ? `<span class="badge" style="background:#ede9fe; color:#6d28d9;">📅 보강 ${ov.makeupDate.slice(5).replace('-','/')}${ov.makeupTime ? ` ${ov.makeupTime}` : ''}</span>`
-            : `<span class="badge" style="background:#fef3c7; color:#b45309;">⏳ 보강 미정</span>`);
+          ? `<span class="badge badge-live" style="background:#dcfce7; color:#15803d;">✅ 보강 완료${ov.makeupType === 'video' ? ' (영상 대체)' : (ov.makeupDate ? ` (${ov.makeupDate.slice(5).replace('-','/')})` : '')}</span>`
+          : (ov.makeupType === 'video'
+            ? `<span class="badge" style="background:#dbeafe; color:#1d4ed8;">🎬 영상 대체</span>`
+            : (ov.makeupDate
+              ? `<span class="badge" style="background:#ede9fe; color:#6d28d9;">📅 보강 ${ov.makeupDate.slice(5).replace('-','/')}${ov.makeupTime ? ` ${ov.makeupTime}` : ''}</span>`
+              : `<span class="badge" style="background:#fef3c7; color:#b45309;">⏳ 보강 미정</span>`));
         return `<div style="padding:6px 0; border-top:1px solid var(--border);">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:13px;">
@@ -3005,7 +3007,7 @@ function renderClassRoutines() {
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
             <div style="font-size:12.5px;">
               <strong>${date.slice(5).replace('-','/')} ${escapeHtml(cls.name)}</strong>
-              ${ov.makeupDate ? `<span class="badge" style="background:#ede9fe; color:#6d28d9; margin-left:4px;">📅 ${ov.makeupDate.slice(5).replace('-','/')}${ov.makeupTime ? ` ${ov.makeupTime}` : ''}</span>` : `<span class="badge" style="background:#fef3c7; color:#b45309; margin-left:4px;">보강 미정</span>`}
+              ${ov.makeupType === 'video' ? `<span class="badge" style="background:#dbeafe; color:#1d4ed8; margin-left:4px;">🎬 영상 대체</span>` : (ov.makeupDate ? `<span class="badge" style="background:#ede9fe; color:#6d28d9; margin-left:4px;">📅 ${ov.makeupDate.slice(5).replace('-','/')}${ov.makeupTime ? ` ${ov.makeupTime}` : ''}</span>` : `<span class="badge" style="background:#fef3c7; color:#b45309; margin-left:4px;">보강 미정</span>`)}
             </div>
             <div style="display:flex; align-items:center; gap:4px;">
               <button type="button" class="btn btn-soft btn-sm" data-makeup-cls="${cls.id}" data-makeup-date="${date}" style="padding:3px 7px; font-size:11px;">📅 보강·사유</button>
@@ -3048,12 +3050,19 @@ function renderClassRoutines() {
     const wrap = document.createElement('div');
     wrap.id = 'skipMakeupInlineBox';
     wrap.style.cssText = 'background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:10px 12px; margin-top:8px;';
+    const curType = ov.makeupType || (ov.makeupDate ? 'date' : '');
     wrap.innerHTML = `
-      <div style="font-size:12.5px; font-weight:800; margin-bottom:8px;">📅 ${escapeHtml(c.name)} (${targetDate.slice(5).replace('-','/')} 휴강) · 사유 및 보강 일정</div>
+      <div style="font-size:12.5px; font-weight:800; margin-bottom:8px;">📅 ${escapeHtml(c.name)} (${targetDate.slice(5).replace('-','/')} 휴강) · 사유 및 보강 방식</div>
       <div style="margin-bottom:6px;">
         <input class="input" id="skipReasonInp" value="${escapeHtml(ov.skipReason || '')}" placeholder="휴강 사유 (예: 학생 개인 사정, 시험 기간 등)">
       </div>
-      <div style="display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:6px; margin-bottom:8px;">
+      <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+        <select class="input" id="makeupTypeSel" style="width:100%;">
+          <option value="date"${curType === 'date' || !curType ? ' selected' : ''}>📅 보강 일정 잡기</option>
+          <option value="video"${curType === 'video' ? ' selected' : ''}>🎬 영상 대체</option>
+        </select>
+      </div>
+      <div id="makeupDateRow" style="display:${curType === 'video' ? 'none' : 'grid'}; grid-template-columns:1.2fr 1fr 1fr; gap:6px; margin-bottom:8px;">
         <input type="date" class="input" id="makeupDateInp" value="${escapeHtml(ov.makeupDate || '')}">
         <select class="input" id="makeupStartSel">${buildMakeupTimeOpts(curStart)}</select>
         <select class="input" id="makeupEndSel">${buildMakeupTimeOpts(curEnd)}</select>
@@ -3063,12 +3072,16 @@ function renderClassRoutines() {
         <button type="button" class="btn btn-primary btn-sm" id="skipMakeupSaveBtn">저장</button>
       </div>`;
     listEl.appendChild(wrap);
+    document.getElementById('makeupTypeSel').addEventListener('change', (e) => {
+      document.getElementById('makeupDateRow').style.display = e.target.value === 'video' ? 'none' : 'grid';
+    });
     document.getElementById('skipMakeupCancelBtn').addEventListener('click', () => wrap.remove());
     document.getElementById('skipMakeupSaveBtn').addEventListener('click', () => {
       const reason = document.getElementById('skipReasonInp').value.trim();
-      const mkDate = document.getElementById('makeupDateInp').value.trim();
-      const sT = document.getElementById('makeupStartSel').value.trim();
-      const eT = document.getElementById('makeupEndSel').value.trim();
+      const mkType = document.getElementById('makeupTypeSel').value;
+      const mkDate = mkType === 'video' ? '' : document.getElementById('makeupDateInp').value.trim();
+      const sT = mkType === 'video' ? '' : document.getElementById('makeupStartSel').value.trim();
+      const eT = mkType === 'video' ? '' : document.getElementById('makeupEndSel').value.trim();
       const mkTime = (sT && eT) ? `${sT}-${eT}` : (sT || eT || '');
       const latest = getClassOverrides(targetDate);
       const curOv = latest[cid] || { skipped: true };
@@ -3100,6 +3113,7 @@ function renderClassRoutines() {
         ...curOv,
         skipped: true,
         skipReason: reason,
+        makeupType: mkType === 'video' ? 'video' : (mkDate ? 'date' : ''),
         makeupDate: mkDate,
         makeupTime: mkTime,
         makeupSchedId: newSchedId
