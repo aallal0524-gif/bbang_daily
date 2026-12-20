@@ -3860,9 +3860,18 @@ function renderTimetableGrid() {
         if (c.startDate && ds < c.startDate) return;
         if (c.endDate && ds > c.endDate) return;
       }
-      if (!c.days.includes(dow)) return;
+      let eff = c;
+      if (Array.isArray(c.timetablePhases) && ds) {
+        const ph = c.timetablePhases.find(p => p && (!p.startDate || ds >= p.startDate) && (!p.endDate || ds <= p.endDate));
+        if (ph && ph.timetable) {
+          const phDays = Object.keys(ph.timetable).map(Number).filter(n => !isNaN(n));
+          const phTime = ph.timetable[String(dow)] || '';
+          eff = { ...c, timetable: ph.timetable, days: phDays, time: phTime || c.time };
+        }
+      }
+      if (!eff.days.includes(dow)) return;
       if (closedByDow[dow]) return;
-      const tStr = getClassTime(c, dow, ds);
+      const tStr = getClassTime(eff, dow, ds);
       const rng = parseTimeRangeMin(tStr);
       if (!rng) return;
       const [s, e] = rng;
