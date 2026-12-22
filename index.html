@@ -3776,8 +3776,8 @@ function renderWeeklyDayDetail(week) {
     <div style="margin-top:${classes.length ? '8px' : '0'};">
       <div style="font-size:12px; font-weight:800; margin-bottom:4px;">📝 할 일 · 인강 (${doneTodos.length}/${todos.length})</div>
       <div style="display:flex; flex-direction:column; gap:3px;">
-        ${doneTodos.map(t => `<div style="font-size:12px; color:#166534; font-weight:600;">✅ ${escapeHtml(t.title)}</div>`).join('')}
-        ${todoPending.map(t => `<div style="font-size:12px; color:var(--text-sub);">⬜ ${escapeHtml(t.title)}</div>`).join('')}
+        ${doneTodos.map(t => `<div style="font-size:12px; color:#166534; font-weight:600;">✅ ${escapeHtml(t.text || t.title || '')}</div>`).join('')}
+        ${todoPending.map(t => `<div style="font-size:12px; color:var(--text-sub);">⬜ ${escapeHtml(t.text || t.title || '')}</div>`).join('')}
       </div>
     </div>
   ` : '';
