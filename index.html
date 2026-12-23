@@ -1403,6 +1403,13 @@
   .goal-bar-fill.meal.over { background: linear-gradient(90deg, #fbbf24, #fb7185); }
   .wk-goal-box { margin-bottom: 12px; }
 
+  /* 카테고리 필터 바 (전체 | 💪 운동 | 🥗 식단 | ⚖️ 체중) */
+  .hm-cat-bar { display: flex; gap: 4px; margin: 10px 0 2px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 15px; box-shadow: var(--shadow); max-width: 100%; }
+  .hm-cat-pill { flex: 1 1 0; min-width: 0; min-height: 38px; border: none; background: transparent; color: var(--text-sub); border-radius: 11px; padding: 8px 2px; font-family: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.1; white-space: nowrap; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 2px; transition: background 0.15s ease, color 0.15s ease; }
+  .hm-cat-pill .p-ico { font-size: 13px; line-height: 1; }
+  .hm-cat-pill.active { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .hm-cat-sec.hidden { display: none !important; }
+
   /* ===== 🗓️ 운동 · 식단 월별 보기 (통합) ===== */
   .hm-card { margin-bottom: 12px; }
   .hm-month-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 13px; padding: 5px 8px; }
@@ -2102,6 +2109,14 @@
           </div>
         </div>
 
+        <div class="hm-cat-bar" id="hmCatBar" role="tablist" aria-label="운동·식단 카테고리">
+          <button type="button" class="hm-cat-pill active" data-hmcat="all" role="tab" aria-selected="true">전체</button>
+          <button type="button" class="hm-cat-pill" data-hmcat="workout" role="tab" aria-selected="false"><span class="p-ico">💪</span> 운동</button>
+          <button type="button" class="hm-cat-pill" data-hmcat="meal" role="tab" aria-selected="false"><span class="p-ico">🥗</span> 식단</button>
+          <button type="button" class="hm-cat-pill" data-hmcat="weight" role="tab" aria-selected="false"><span class="p-ico">⚖️</span> 체중</button>
+        </div>
+
+        <div class="hm-cat-sec" data-hmcat-sec="workout">
         <div class="hm-day-sec"><span>💪 그날 운동 기록</span></div>
         <div class="mini-stats" id="wkStats"></div>
         <div id="wkGoalBox"></div>
@@ -2179,7 +2194,9 @@
         <div class="rec-section-label">📅 선택한 날 기록</div>
         <div id="wkDayList"></div>
       </div>
+        </div>
 
+        <div class="hm-cat-sec" data-hmcat-sec="meal">
         <div class="hm-day-sec"><span>🥗 그날 식단 기록</span></div>
       <div class="ml-hint">💬 채팅으로 먹은 메뉴나 음식 사진을 보내주시면 피클이 칼로리·탄단지를 계산해 바로 채워 드려요</div>
 
@@ -2241,8 +2258,11 @@
         </div>
         <div id="mlList"></div>
       </div>
+        </div>
 
-      <div class="card wt-card" style="margin-top:14px;">
+      <div class="hm-cat-sec" data-hmcat-sec="weight">
+      <div class="hm-day-sec"><span>⚖️ 체중 기록</span></div>
+      <div class="card wt-card" style="margin-top:0;">
         <div class="card-head">
           <h2 class="card-title">⚖️ 체중</h2>
           <button type="button" class="toggle-chip" id="wtToggle">✏️ 체중 기록</button>
@@ -2262,14 +2282,16 @@
         </div>
         <div id="wtHistory"></div>
       </div>
+      </div>
 
-
+      <div class="hm-cat-sec" data-hmcat-sec="recent">
         <div class="card" style="margin-top:12px;">
           <div class="card-head">
             <h2 class="card-title">🕘 최근 날짜별 운동 기록</h2>
           </div>
           <div id="wkRecentList"></div>
         </div>
+      </div>
       </div>
     </div>
   </section>
@@ -7232,6 +7254,33 @@ function renderHealthMonth() {
   box.innerHTML = html;
 }
 
+/* ---------- 🗂️ 운동·식단 내부 카테고리 (전체 | 운동 | 식단 | 체중) ---------- */
+const HM_CATS = ['all', 'workout', 'meal', 'weight'];
+const HM_CAT_KEY = 'bbang_hm_cat';
+let _hmCat = 'all';
+function applyHealthCat(cat) {
+  if (HM_CATS.indexOf(cat) < 0) cat = 'all';
+  _hmCat = cat;
+  try { sessionStorage.setItem(HM_CAT_KEY, cat); } catch (e) {}
+  const pane = document.getElementById('recPaneHealth');
+  if (pane) pane.setAttribute('data-hmcat', cat);
+  document.querySelectorAll('#hmCatBar .hm-cat-pill').forEach(b => {
+    const on = b.dataset.hmcat === cat;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('#recPaneHealth .hm-cat-sec[data-hmcat-sec]').forEach(sec => {
+    const key = sec.dataset.hmcatSec;
+    const show = cat === 'all' || key === cat || (cat === 'workout' && key === 'recent');
+    sec.classList.toggle('hidden', !show);
+  });
+}
+function hmCatInit() {
+  let c = 'all';
+  try { c = sessionStorage.getItem(HM_CAT_KEY) || 'all'; } catch (e) {}
+  applyHealthCat(c);
+}
+
 /* ---------- 서브탭 · 이벤트 ---------- */
 function setRecordsSub(sub) {
   if (sub === 'workout' || sub === 'meal') sub = 'health';
@@ -7512,6 +7561,15 @@ function initRecordsUI() {
       if (dayBtn) hmSelectDate(dayBtn.dataset.hmDay);
     });
   }
+  // 🗂️ 카테고리 필터 바 (전체 · 운동 · 식단 · 체중)
+  const hmCatBar = document.getElementById('hmCatBar');
+  if (hmCatBar) {
+    hmCatBar.addEventListener('click', e => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-hmcat]') : null;
+      if (btn) applyHealthCat(btn.dataset.hmcat);
+    });
+  }
+  hmCatInit();
 }
 
 initRecordsUI();
