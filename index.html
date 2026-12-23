@@ -1384,7 +1384,7 @@
     overflow-x: visible;
   }
   @media (min-width: 620px) {
-    #recordsPills { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    #recordsPills { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   }
   #recordsPills .seg-pill { width: 100%; min-height: 40px; padding: 8px 4px; }
   .day-nav-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
@@ -1403,18 +1403,25 @@
   .goal-bar-fill.meal.over { background: linear-gradient(90deg, #fbbf24, #fb7185); }
   .wk-goal-box { margin-bottom: 12px; }
 
-  /* ===== 🗓️ 운동 · 식단 월별 보기 ===== */
-  .hm-viewbar { display: flex; gap: 4px; padding: 4px; margin-bottom: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
-  .hm-viewbtn { flex: 1; min-height: 44px; border: none; border-radius: 10px; background: transparent; color: var(--text-sub); font-family: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: -0.3px; cursor: pointer; }
-  .hm-viewbtn.active { background: var(--accent-soft); color: var(--accent-text); }
+  /* ===== 🗓️ 운동 · 식단 월별 보기 (통합) ===== */
   .hm-card { margin-bottom: 12px; }
   .hm-month-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 13px; padding: 5px 8px; }
   .hm-month-nav .date-title { font-family: 'JetBrains Mono', monospace; font-size: 14px; }
   .hm-nav-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
   .hm-sec-title { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 800; color: var(--text-sub); margin: 12px 0 6px; letter-spacing: -0.2px; }
   .hm-sec-title small { font-size: 10.5px; font-weight: 600; }
-  .hm-stats-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-  .hm-stats-2 .mini-stat { padding: 8px 6px; }
+  .hm-sum-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 8px; margin-bottom: 7px; }
+  .hm-sum-card .hm-sec-title { margin: 0 0 6px; }
+  .hm-stat-row { display: grid; gap: 5px; }
+  .hm-stat-row-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hm-stat-row-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hm-stat { min-width: 0; overflow: hidden; text-align: center; padding: 5px 2px; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; }
+  .hm-stat b { display: block; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 800; color: var(--accent-text); line-height: 1.25; white-space: nowrap; }
+  .hm-stat b small { font-size: 9px; font-weight: 700; margin-left: 1px; color: var(--text-sub); }
+  .hm-stat span { display: block; font-size: 9.5px; line-height: 1.25; font-weight: 700; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hm-day-sec { display: flex; align-items: center; gap: 8px; margin: 16px 2px 8px; font-size: 13px; font-weight: 800; color: var(--accent-text); letter-spacing: -0.3px; }
+  .hm-day-sec::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  #hmDayPanel { scroll-margin-top: 8px; }
   .hm-dow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-bottom: 4px; }
   .hm-dow span { text-align: center; font-size: 10.5px; font-weight: 800; padding: 2px 0; color: var(--text-sub); }
   .hm-dow span.sun { color: var(--rose); }
@@ -1445,14 +1452,6 @@
     .hm-legend i.meal { background: rgba(245, 184, 100, 0.35); border-color: #F5B864; }
     .hm-legend i.wk { background: rgba(103, 199, 230, 0.35); border-color: #8AD8EE; }
   }
-  .hm-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
-  .hm-detail-date { font-family: 'JetBrains Mono', 'Pretendard', sans-serif; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 5px; }
-  .hm-tag { font-size: 10.5px; font-weight: 800; color: var(--text-sub); background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 1px 6px; white-space: nowrap; }
-  .hm-none { font-size: 11.5px; color: var(--text-sub); font-weight: 600; padding: 4px 2px; }
-  .hm-item { padding: 8px 10px; margin-bottom: 6px; }
-  .hm-item .rec-item-top { gap: 5px; }
-  .hm-hint { font-size: 11.5px; color: var(--text-sub); font-weight: 600; text-align: center; padding: 12px 6px 2px; line-height: 1.5; }
-  .hm-empty { text-align: center; color: var(--text-sub); font-size: 12.5px; padding: 22px 8px; line-height: 1.6; }
 
   /* 체중 */
   .wt-card { margin-bottom: 12px; }
@@ -1915,15 +1914,14 @@
     </div>
   </section>
 
-  <!-- View: Records (출근 · 시간차 · 일기 · 감상 · 운동 · 식단) -->
+  <!-- View: Records (출근 · 시간차 · 일기 · 감상 · 운동·식단) -->
   <section id="viewRecords" class="hidden">
     <div class="seg-pills" id="recordsPills">
       <button type="button" class="seg-pill active" data-rec="att"><span class="p-ico">🏢</span>출근</button>
       <button type="button" class="seg-pill" data-rec="timeoff"><span class="p-ico">⏰</span>시간차</button>
       <button type="button" class="seg-pill" data-rec="diary"><span class="p-ico">📔</span>일기</button>
       <button type="button" class="seg-pill" data-rec="culture"><span class="p-ico">🎬</span>감상</button>
-      <button type="button" class="seg-pill" data-rec="workout"><span class="p-ico">💪</span>운동</button>
-      <button type="button" class="seg-pill" data-rec="meal"><span class="p-ico">🥗</span>식단</button>
+      <button type="button" class="seg-pill" data-rec="health"><span class="p-ico">💪</span>운동·식단</button>
     </div>
 
     <!-- 출근 -->
@@ -2088,44 +2086,25 @@
       </div>
     </div>
 
-    <!-- 운동 -->
-    <div id="recPaneWorkout" class="hidden">
-      <div class="hm-viewbar" id="wkViewBar">
-        <button type="button" class="hm-viewbtn active" data-hm-view="day" data-hm-tab="workout">📅 일별 보기</button>
-        <button type="button" class="hm-viewbtn" data-hm-view="month" data-hm-tab="workout">🗓️ 월별 보기</button>
-      </div>
-      <div id="wkDayView">
-      <div class="card wt-card">
-        <div class="card-head">
-          <h2 class="card-title">⚖️ 체중</h2>
-          <button type="button" class="toggle-chip" id="wtToggle">✏️ 체중 기록</button>
-        </div>
-        <div id="wtSummary"></div>
-        <div class="rec-form hidden" id="wtForm">
-          <div class="rec-form-title"><span id="wtFormTitle">오늘 체중 기록</span><button type="button" class="mini-act" id="wtFormReset">오늘로</button></div>
-          <div class="row-2">
-            <input class="input" type="date" id="wtDateInput">
-            <div class="unit-input"><input class="input" type="number" id="wtWeightInput" inputmode="decimal" step="0.1" min="20" max="300" placeholder="예: 89.0"><span>kg</span></div>
-          </div>
-          <input class="input" id="wtMemoInput" placeholder="메모 (선택) · 예: 공복, 운동 후">
-          <div style="display:flex; gap:6px; justify-content:flex-end;">
-            <button class="btn-ghost" type="button" id="wtCancelBtn">취소</button>
-            <button class="btn" type="button" id="wtSaveBtn">저장</button>
-          </div>
-        </div>
-        <div id="wtHistory"></div>
-      </div>
+    <!-- 💪 운동·식단 (하나로 합친 건강 기록) -->
+    <div id="recPaneHealth" class="hidden">
+      <!-- 월간 달력: 항상 맨 위에 -->
+      <div id="hmMonthView"></div>
 
-      <div class="month-nav">
-        <button class="icon-btn" type="button" id="wkPrevDay" aria-label="이전 날">‹</button>
-        <div class="date-title" id="wkDateLabel">-</div>
-        <div class="day-nav-right">
-          <button class="mini-act" type="button" id="wkTodayBtn">오늘</button>
-          <button class="icon-btn" type="button" id="wkNextDay" aria-label="다음 날">›</button>
+      <!-- 달력에서 고른 날의 기록 -->
+      <div id="hmDayPanel">
+        <div class="month-nav">
+          <button class="icon-btn" type="button" id="hmPrevDay" aria-label="이전 날">‹</button>
+          <div class="date-title" id="hmDayLabel">-</div>
+          <div class="day-nav-right">
+            <button class="mini-act" type="button" id="hmTodayBtn">오늘</button>
+            <button class="icon-btn" type="button" id="hmNextDay" aria-label="다음 날">›</button>
+          </div>
         </div>
-      </div>
-      <div class="mini-stats" id="wkStats"></div>
-      <div id="wkGoalBox"></div>
+
+        <div class="hm-day-sec"><span>💪 그날 운동 기록</span></div>
+        <div class="mini-stats" id="wkStats"></div>
+        <div id="wkGoalBox"></div>
 
       <div class="card" style="margin-bottom:12px;">
         <div class="card-head">
@@ -2199,29 +2178,9 @@
         </div>
         <div class="rec-section-label">📅 선택한 날 기록</div>
         <div id="wkDayList"></div>
-        <div class="rec-section-label" style="margin-top:14px;">🕘 최근 날짜별 기록</div>
-        <div id="wkRecentList"></div>
-      </div>
-      </div>
-      <div id="wkMonthView" class="hidden"></div>
-    </div>
-
-    <!-- 식단 -->
-    <div id="recPaneMeal" class="hidden">
-      <div class="hm-viewbar" id="mlViewBar">
-        <button type="button" class="hm-viewbtn active" data-hm-view="day" data-hm-tab="meal">📅 일별 보기</button>
-        <button type="button" class="hm-viewbtn" data-hm-view="month" data-hm-tab="meal">🗓️ 월별 보기</button>
-      </div>
-      <div id="mlDayView">
-      <div class="month-nav">
-        <button class="icon-btn" type="button" id="mlPrevDay" aria-label="이전 날">‹</button>
-        <div class="date-title" id="mlDateLabel">-</div>
-        <div class="day-nav-right">
-          <button class="mini-act" type="button" id="mlTodayBtn">오늘</button>
-          <button class="icon-btn" type="button" id="mlNextDay" aria-label="다음 날">›</button>
-        </div>
       </div>
 
+        <div class="hm-day-sec"><span>🥗 그날 식단 기록</span></div>
       <div class="ml-hint">💬 채팅으로 먹은 메뉴나 음식 사진을 보내주시면 피클이 칼로리·탄단지를 계산해 바로 채워 드려요</div>
 
       <div class="card" style="margin-bottom:12px;">
@@ -2282,8 +2241,36 @@
         </div>
         <div id="mlList"></div>
       </div>
+
+      <div class="card wt-card" style="margin-top:14px;">
+        <div class="card-head">
+          <h2 class="card-title">⚖️ 체중</h2>
+          <button type="button" class="toggle-chip" id="wtToggle">✏️ 체중 기록</button>
+        </div>
+        <div id="wtSummary"></div>
+        <div class="rec-form hidden" id="wtForm">
+          <div class="rec-form-title"><span id="wtFormTitle">오늘 체중 기록</span><button type="button" class="mini-act" id="wtFormReset">오늘로</button></div>
+          <div class="row-2">
+            <input class="input" type="date" id="wtDateInput">
+            <div class="unit-input"><input class="input" type="number" id="wtWeightInput" inputmode="decimal" step="0.1" min="20" max="300" placeholder="예: 89.0"><span>kg</span></div>
+          </div>
+          <input class="input" id="wtMemoInput" placeholder="메모 (선택) · 예: 공복, 운동 후">
+          <div style="display:flex; gap:6px; justify-content:flex-end;">
+            <button class="btn-ghost" type="button" id="wtCancelBtn">취소</button>
+            <button class="btn" type="button" id="wtSaveBtn">저장</button>
+          </div>
+        </div>
+        <div id="wtHistory"></div>
       </div>
-      <div id="mlMonthView" class="hidden"></div>
+
+
+        <div class="card" style="margin-top:12px;">
+          <div class="card-head">
+            <h2 class="card-title">🕘 최근 날짜별 운동 기록</h2>
+          </div>
+          <div id="wkRecentList"></div>
+        </div>
+      </div>
     </div>
   </section>
 </div>
@@ -6375,7 +6362,6 @@ let _wtEditId = null;
 let _wtDelArm = null;
 let _hm = { y: new Date().getFullYear(), m: new Date().getMonth() };
 let _hmSel = todayStr();
-let _hmView = { workout: 'day', meal: 'day' };
 
 function hgNum(v, fb) {
   if (v === null || v === undefined || v === '') return fb;
@@ -6545,8 +6531,8 @@ function saveWkForm() {
     list.push(Object.assign({ id: 'wk_' + Date.now(), createdAt: Date.now() }, rec));
   }
   saveWorkouts(list);
-  _wkDate = date;
   closeWkForm();
+  hmSyncDate(date);
   renderWorkouts();
   renderMeals();
 }
@@ -6658,7 +6644,7 @@ function onWorkoutListClick(e) {
   const eb = t.closest('[data-wk-edit]');
   if (eb) {
     const w = getWorkouts().find(x => x.id === eb.dataset.wkEdit);
-    if (w) { _wkDate = w.date; renderWorkouts(); openWkForm(w); }
+    if (w) { hmSyncDate(w.date); renderWorkouts(); renderMeals(); openWkForm(w); }
     return;
   }
   const db = t.closest('[data-wk-del]');
@@ -6680,12 +6666,6 @@ function renderWorkouts() {
   const all = getWorkouts();
   const goal = getHealthGoal();
   const today = todayStr();
-  const isToday = _wkDate === today;
-  const dl = document.getElementById('wkDateLabel');
-  if (dl) dl.innerHTML = `${dateLabel(_wkDate)}${isToday ? ' <span class="badge badge-info">오늘</span>' : ''}`;
-  const todayBtn = document.getElementById('wkTodayBtn');
-  if (todayBtn) todayBtn.classList.toggle('hidden', isToday);
-
   const dayList = all.filter(w => w.date === _wkDate).sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
   const sum = workoutSum(dayList);
   const weekDates = weekDatesOf(_wkDate);
@@ -6880,13 +6860,6 @@ function mealItemHtml(m) {
   </div>`;
 }
 function renderMeals() {
-  const today = todayStr();
-  const isToday = _mlDate === today;
-  const dl = document.getElementById('mlDateLabel');
-  if (dl) dl.innerHTML = `${dateLabel(_mlDate)}${isToday ? ' <span class="badge badge-info">오늘</span>' : ''}`;
-  const todayBtn = document.getElementById('mlTodayBtn');
-  if (todayBtn) todayBtn.classList.toggle('hidden', isToday);
-
   const all = getMeals();
   const dayMeals = all.filter(m => m.date === _mlDate);
   const goal = getHealthGoal();
@@ -7009,8 +6982,9 @@ function saveMlForm() {
     list.push(Object.assign({ id: 'ml_' + Date.now(), source: 'user', createdAt: Date.now() }, rec));
   }
   saveMeals(list);
-  _mlDate = date;
   closeMlForm();
+  hmSyncDate(date);
+  renderWorkouts();
   renderMeals();
 }
 function onMealListClick(e) {
@@ -7019,7 +6993,7 @@ function onMealListClick(e) {
   const eb = t.closest('[data-ml-edit]');
   if (eb) {
     const m = getMeals().find(x => x.id === eb.dataset.mlEdit);
-    if (m) { _mlDate = m.date; renderMeals(); openMlForm(m); }
+    if (m) { hmSyncDate(m.date); renderWorkouts(); renderMeals(); openMlForm(m); }
     return;
   }
   const db = t.closest('[data-ml-del]');
@@ -7075,58 +7049,67 @@ function saveMlGoalForm() {
   renderMeals();
 }
 
-/* ---------- 🗓️ 운동 · 식단 월별 보기 ---------- */
+/* ---------- 🗓️ 운동 · 식단 월별 보기 (통합) ---------- */
 function hmPrefix(y, m) { return `${y}-${String(m + 1).padStart(2, '0')}`; }
 function hmThisMonthFlag() {
   const t = todayStr();
   return _hm.y === Number(t.slice(0, 4)) && _hm.m === Number(t.slice(5, 7)) - 1;
 }
+// 달력에서 고른 날 = 운동·식단이 함께 쓰는 선택 날짜.
+// 그 달을 보고 있으면 _hmSel 이 그 달 안에 항상 있도록 맞춘다.
+function hmSyncDate(ds) {
+  if (!ds) return;
+  _hmSel = ds;
+  _wkDate = ds;
+  _mlDate = ds;
+  _hm.y = Number(ds.slice(0, 4));
+  _hm.m = Number(ds.slice(5, 7)) - 1;
+}
+function hmRevealDayPanel() {
+  const el = document.getElementById('hmDayPanel');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  if (r.top > window.innerHeight - 120) {
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+}
+function hmSelectDate(ds) {
+  if (!ds) return;
+  hmSyncDate(ds);
+  renderWorkouts();
+  renderMeals();
+  hmRevealDayPanel();
+}
+function hmStepDay(delta) {
+  hmSyncDate(shiftDate(_hmSel || todayStr(), delta));
+  renderWorkouts();
+  renderMeals();
+}
 function hmShiftMonth(delta) {
-  _hm.m += delta;
-  if (_hm.m < 0) { _hm.m = 11; _hm.y--; }
-  if (_hm.m > 11) { _hm.m = 0; _hm.y++; }
+  const y0 = _hm.y, m0 = _hm.m;
+  let y = y0, m = m0 + delta;
+  if (m < 0) { m = 11; y--; }
+  if (m > 11) { m = 0; y++; }
+  const prefix = `${y}-${String(m + 1).padStart(2, '0')}`;
   const t = todayStr();
-  _hmSel = (t.slice(0, 7) === hmPrefix(_hm.y, _hm.m)) ? t : null;
-  renderHealthMonth();
+  let sel;
+  if (t.slice(0, 7) === prefix) {
+    sel = t;
+  } else {
+    const curDay = Number((_hmSel || t).slice(8, 10)) || 1;
+    const dim = new Date(y, m + 1, 0).getDate();
+    sel = `${prefix}-${String(Math.min(curDay, dim)).padStart(2, '0')}`;
+  }
+  hmSyncDate(sel);
+  renderWorkouts();
+  renderMeals();
 }
 function hmGoThisMonth() {
-  const t = todayStr();
-  _hm.y = Number(t.slice(0, 4));
-  _hm.m = Number(t.slice(5, 7)) - 1;
-  _hmSel = t;
-  renderHealthMonth();
+  hmSyncDate(todayStr());
+  renderWorkouts();
+  renderMeals();
 }
-function hmWorkoutDayItem(w) {
-  const mins = Number(w.minutes) || 0;
-  const kcal = Number(w.kcal) || 0;
-  return `<div class="rec-item hm-item">
-    <div class="rec-item-top">
-      <span class="badge badge-info">${wkMeta(w.type).emoji} ${escapeHtml(w.type || '운동')}</span>
-      ${w.detail ? `<span class="wk-detail">${escapeHtml(w.detail)}</span>` : ''}
-    </div>
-    <div class="wk-item-meta"><b>${mins}분</b><span>·</span><b>${kcal.toLocaleString()} kcal</b>${w.memo ? `<span class="wk-memo">· ${escapeHtml(w.memo)}</span>` : ''}</div>
-  </div>`;
-}
-function hmMealDayItem(m) {
-  const k = mealKcalOf(m);
-  const mt = mealTypeMeta(MEAL_TYPES.some(t => t.id === m.mealType) ? m.mealType : '간식');
-  const macros = [];
-  if (mealNumOr0(m.carb) > 0) macros.push(`탄 ${mealNumOr0(m.carb)}g`);
-  if (mealNumOr0(m.protein) > 0) macros.push(`단 ${mealNumOr0(m.protein)}g`);
-  if (mealNumOr0(m.fat) > 0) macros.push(`지 ${mealNumOr0(m.fat)}g`);
-  return `<div class="rec-item hm-item">
-    <div class="rec-item-top">
-      <span class="hm-tag">${mt.emoji} ${escapeHtml(mt.id)}</span>
-      <span class="ml-food-name">${escapeHtml(m.name || '음식')}</span>
-      ${m.amount ? `<span class="ml-amount">${escapeHtml(m.amount)}</span>` : ''}
-    </div>
-    <div class="wk-item-meta">
-      ${k === null ? `<span class="badge ml-pending-badge">⏳ 계산 대기</span>` : `<b>${k.toLocaleString()} kcal</b>`}
-      ${macros.length ? `<span class="ml-macros">${macros.join(' · ')}</span>` : ''}
-    </div>
-  </div>`;
-}
-function hmBuildHtml(tab) {
+function hmBuildHtml() {
   const y = _hm.y, m = _hm.m;
   const prefix = hmPrefix(y, m);
   const today = todayStr();
@@ -7174,12 +7157,6 @@ function hmBuildHtml(tab) {
     </div>
   </div>`;
 
-  if (!allWk.length && !allMl.length) {
-    return `<div class="card hm-card">${navHtml}
-      <div class="hm-empty">이 달에는 아직 기록이 없어요.<br><span style="font-size:11.5px;">다른 달을 보거나, 일별 보기에서 기록을 추가해 보세요.</span></div>
-    </div>`;
-  }
-
   const firstDow = new Date(y, m, 1).getDay();
   const daysInMonth = new Date(y, m + 1, 0).getDate();
   const dowHtml = DOW_NAMES.map((d, i) => `<span class="${i === 0 ? 'sun' : (i === 6 ? 'sat' : '')}">${d}</span>`).join('');
@@ -7207,77 +7184,60 @@ function hmBuildHtml(tab) {
     </button>`);
   }
 
+  const wkSummaryHtml = `<div class="hm-sum-card">
+    <div class="hm-sec-title"><span>🔥 월간 운동 요약</span><small>${wkDays ? wkDays + '일 기록' : '기록 없음'}</small></div>
+    <div class="hm-stat-row hm-stat-row-3">
+      <div class="hm-stat"><b>${wkDays}<small>일 · ${allWk.length}회</small></b><span>운동 일수·횟수</span></div>
+      <div class="hm-stat"><b>${wkMin.toLocaleString()}<small>분</small></b><span>총 운동 시간</span></div>
+      <div class="hm-stat"><b>${wkKcal.toLocaleString()}<small>kcal</small></b><span>총 소모 칼로리</span></div>
+    </div>
+  </div>`;
+  const mlSummaryHtml = `<div class="hm-sum-card">
+    <div class="hm-sec-title"><span>🥗 월간 식단 요약</span><small>${mlDays ? mlDays + '일 기록' : '기록 없음'}</small></div>
+    <div class="hm-stat-row hm-stat-row-4">
+      <div class="hm-stat"><b>${mlDays}<small>일</small></b><span>기록 일수</span></div>
+      <div class="hm-stat"><b>${mlKcal.toLocaleString()}<small>kcal</small></b><span>총 섭취</span></div>
+      <div class="hm-stat"><b>${avgKcal.toLocaleString()}<small>kcal</small></b><span>일평균</span></div>
+      <div class="hm-stat"><b>${avgProt.toLocaleString()}<small>g</small></b><span>단백질</span></div>
+    </div>
+  </div>`;
+
   let html = `<div class="card hm-card">${navHtml}`;
-  html += `<div class="hm-sec-title"><span>🔥 월간 운동 요약</span><small>${wkDays ? wkDays + '일 기록' : '기록 없음'}</small></div>
-    <div class="mini-stats" style="margin-bottom:4px;">
-      <div class="mini-stat"><b>${wkDays}<small>일 · ${allWk.length}회</small></b><span>운동 일수·횟수</span></div>
-      <div class="mini-stat"><b>${wkMin.toLocaleString()}<small>분</small></b><span>총 운동 시간</span></div>
-      <div class="mini-stat"><b>${wkKcal.toLocaleString()}<small>kcal</small></b><span>총 소모 칼로리</span></div>
-    </div>`;
-  html += `<div class="hm-sec-title"><span>🥗 월간 식단 요약</span><small>${mlDays ? mlDays + '일 기록' : '기록 없음'}</small></div>
-    <div class="hm-stats-2">
-      <div class="mini-stat"><b>${mlDays}<small>일</small></b><span>기록 일수</span></div>
-      <div class="mini-stat"><b>${mlKcal.toLocaleString()}<small>kcal</small></b><span>총 섭취 칼로리</span></div>
-      <div class="mini-stat"><b>${avgKcal.toLocaleString()}<small>kcal</small></b><span>일평균 섭취</span></div>
-      <div class="mini-stat"><b>${avgProt.toLocaleString()}<small>g</small></b><span>일평균 단백질</span></div>
-    </div>`;
-  html += `<div class="hm-sec-title" style="margin-top:14px;"><span>📅 월간 달력</span><small>일~토</small></div>
+  html += wkSummaryHtml + mlSummaryHtml;
+  html += `<div class="hm-sec-title" style="margin-top:12px;"><span>📅 월간 달력</span><small>날짜를 누르면 아래에 그 날 기록이 보여요</small></div>
     <div class="hm-dow">${dowHtml}</div>
     <div class="hm-grid">${cells.join('')}</div>
     <div class="hm-legend">
       <span><i class="meal"></i>식단 kcal</span>
       <span><i class="wk"></i>🔥 운동 kcal</span>
-      <span>날짜를 누르면 아래에 그 날 기록이 보여요</span>
     </div>`;
-
-  if (!_hmSel || _hmSel.slice(0, 7) !== prefix) {
-    html += `<div class="hm-hint">날짜를 누르면 그 날의 운동·식단 기록이 여기에 보여요.</div></div>`;
-    return html;
-  }
-  const sel = _hmSel;
-  const dayW = allWk.filter(w => w.date === sel).sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
-  const dayM = allMl.filter(x => x.date === sel).sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
-  const sumW = workoutSum(dayW);
-  const sumM = dayM.reduce((acc, x) => {
-    const k = mealKcalOf(x);
-    if (k !== null) acc.kcal += k;
-    acc.prot += mealNumOr0(x.protein);
-    return acc;
-  }, { kcal: 0, prot: 0 });
-  const wTitle = `🔥 운동${dayW.length ? ` <span style="color:var(--accent-text);">${sumW.minutes}분 · ${sumW.kcal.toLocaleString()} kcal</span>` : ''}`;
-  const mTitle = `🥗 식단${dayM.length ? ` <span style="color:var(--accent-text);">${sumM.kcal.toLocaleString()} kcal${sumM.prot ? ` · 단백질 ${sumM.prot}g` : ''}</span>` : ''}`;
-  const wBlock = `<div class="rec-section-label" style="margin-top:10px;">${wTitle}</div>`
-    + (dayW.length ? dayW.map(hmWorkoutDayItem).join('') : `<div class="hm-none">이 날은 운동 기록이 없어요.</div>`);
-  const mBlock = `<div class="rec-section-label" style="margin-top:10px;">${mTitle}</div>`
-    + (dayM.length ? dayM.map(hmMealDayItem).join('') : `<div class="hm-none">이 날은 식단 기록이 없어요.</div>`);
-  const jumpTxt = tab === 'meal' ? '이 날 식단 일별로 보기 →' : '이 날 운동 일별로 보기 →';
-  html += `<div class="hm-detail-head">
-      <div class="hm-detail-date">📅 ${dateLabel(sel)}${sel === today ? ' <span class="badge badge-info">오늘</span>' : ''}</div>
-      <button type="button" class="mini-act" data-hm-jump="1">${jumpTxt}</button>
-    </div>`;
-  html += tab === 'meal' ? (mBlock + wBlock) : (wBlock + mBlock);
   html += `</div>`;
   return html;
 }
+function renderHmDayNav() {
+  const t = todayStr();
+  const sel = _hmSel || t;
+  const lbl = document.getElementById('hmDayLabel');
+  if (lbl) lbl.innerHTML = `📅 ${dateLabel(sel)}${sel === t ? ' <span class="badge badge-info">오늘</span>' : ''}`;
+  const btn = document.getElementById('hmTodayBtn');
+  if (btn) btn.classList.toggle('hidden', sel === t);
+}
 function renderHealthMonth() {
-  ['workout', 'meal'].forEach(tab => {
-    const isMonth = _hmView[tab] === 'month';
-    const bar = document.getElementById(tab === 'workout' ? 'wkViewBar' : 'mlViewBar');
-    if (bar) bar.querySelectorAll('.hm-viewbtn').forEach(b => b.classList.toggle('active', b.dataset.hmView === _hmView[tab]));
-    const dayEl = document.getElementById(tab === 'workout' ? 'wkDayView' : 'mlDayView');
-    if (dayEl) dayEl.classList.toggle('hidden', isMonth);
-    const box = document.getElementById(tab === 'workout' ? 'wkMonthView' : 'mlMonthView');
-    if (!box) return;
-    box.classList.toggle('hidden', !isMonth);
-    if (isMonth) box.innerHTML = hmBuildHtml(tab);
-  });
+  renderHmDayNav();
+  const box = document.getElementById('hmMonthView');
+  if (!box) return;
+  const html = hmBuildHtml();
+  if (box._hmHtml === html) return;
+  box._hmHtml = html;
+  box.innerHTML = html;
 }
 
 /* ---------- 서브탭 · 이벤트 ---------- */
 function setRecordsSub(sub) {
+  if (sub === 'workout' || sub === 'meal') sub = 'health';
   recordsSub = sub;
   document.querySelectorAll('#recordsPills .seg-pill').forEach(b => b.classList.toggle('active', b.dataset.rec === sub));
-  const panes = { att: 'recPaneAtt', timeoff: 'recPaneTimeoff', diary: 'recPaneDiary', culture: 'recPaneCulture', workout: 'recPaneWorkout', meal: 'recPaneMeal' };
+  const panes = { att: 'recPaneAtt', timeoff: 'recPaneTimeoff', diary: 'recPaneDiary', culture: 'recPaneCulture', health: 'recPaneHealth' };
   Object.keys(panes).forEach(k => {
     const el = document.getElementById(panes[k]);
     if (el) el.classList.toggle('hidden', k !== sub);
@@ -7483,9 +7443,9 @@ function initRecordsUI() {
   buildWkMinuteOptions();
   buildQuickMinuteOptions();
   rebuildQuickLevels(true);
-  document.getElementById('wkPrevDay').addEventListener('click', () => { _wkDate = shiftDate(_wkDate, -1); renderWorkouts(); });
-  document.getElementById('wkNextDay').addEventListener('click', () => { _wkDate = shiftDate(_wkDate, 1); renderWorkouts(); });
-  document.getElementById('wkTodayBtn').addEventListener('click', () => { _wkDate = todayStr(); renderWorkouts(); });
+  document.getElementById('hmPrevDay').addEventListener('click', () => hmStepDay(-1));
+  document.getElementById('hmNextDay').addEventListener('click', () => hmStepDay(1));
+  document.getElementById('hmTodayBtn').addEventListener('click', () => hmGoThisMonth());
   document.getElementById('wkAddToggle').addEventListener('click', () => {
     const f = document.getElementById('wkForm');
     if (!f.classList.contains('hidden')) { closeWkForm(); return; }
@@ -7519,9 +7479,6 @@ function initRecordsUI() {
   document.getElementById('wkRecentList').addEventListener('click', onWorkoutListClick);
 
   // 🥗 식단
-  document.getElementById('mlPrevDay').addEventListener('click', () => { _mlDate = shiftDate(_mlDate, -1); renderMeals(); });
-  document.getElementById('mlNextDay').addEventListener('click', () => { _mlDate = shiftDate(_mlDate, 1); renderMeals(); });
-  document.getElementById('mlTodayBtn').addEventListener('click', () => { _mlDate = todayStr(); renderMeals(); });
   document.getElementById('mlAddToggle').addEventListener('click', () => {
     const f = document.getElementById('mlForm');
     if (!f.classList.contains('hidden')) { closeMlForm(); return; }
@@ -7537,25 +7494,10 @@ function initRecordsUI() {
   document.getElementById('mlGoalCancelBtn').addEventListener('click', closeMlGoalForm);
   document.getElementById('mlGoalSaveBtn').addEventListener('click', saveMlGoalForm);
   document.getElementById('mlList').addEventListener('click', onMealListClick);
-  // 🗓️ 운동 · 식단 월별 보기
-  ['wkViewBar', 'mlViewBar'].forEach(id => {
-    const bar = document.getElementById(id);
-    if (!bar) return;
-    const tab = id === 'wkViewBar' ? 'workout' : 'meal';
-    bar.querySelectorAll('.hm-viewbtn').forEach(b => b.addEventListener('click', () => {
-      const mode = b.dataset.hmView;
-      if (_hmView[tab] === mode) return;
-      _hmView[tab] = mode;
-      if (mode === 'month' && !_hmSel && hmThisMonthFlag()) _hmSel = todayStr();
-      renderHealthMonth();
-      if (tab === 'workout') renderWorkouts(); else renderMeals();
-    }));
-  });
-  ['wkMonthView', 'mlMonthView'].forEach(id => {
-    const box = document.getElementById(id);
-    if (!box) return;
-    const tab = id === 'wkMonthView' ? 'workout' : 'meal';
-    box.addEventListener('click', e => {
+  // 🗓️ 운동·식단 월간 달력 (항상 표시)
+  const hmMonthBox = document.getElementById('hmMonthView');
+  if (hmMonthBox) {
+    hmMonthBox.addEventListener('click', e => {
       const t = e.target && e.target.closest ? e.target : null;
       if (!t) return;
       const nav = t.closest('[data-hm-nav]');
@@ -7567,21 +7509,9 @@ function initRecordsUI() {
         return;
       }
       const dayBtn = t.closest('[data-hm-day]');
-      if (dayBtn) {
-        _hmSel = dayBtn.dataset.hmDay;
-        renderHealthMonth();
-        return;
-      }
-      const jump = t.closest('[data-hm-jump]');
-      if (jump && _hmSel) {
-        if (tab === 'workout') _wkDate = _hmSel; else _mlDate = _hmSel;
-        _hmView[tab] = 'day';
-        if (tab === 'workout') renderWorkouts(); else renderMeals();
-        const anchor = document.getElementById(id === 'wkMonthView' ? 'wkViewBar' : 'mlViewBar');
-        if (anchor && anchor.scrollIntoView) anchor.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      }
+      if (dayBtn) hmSelectDate(dayBtn.dataset.hmDay);
     });
-  });
+  }
 }
 
 initRecordsUI();
