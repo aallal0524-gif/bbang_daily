@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v103 · 2026-12-24 · 🗓️ 일정 수정 폼에 날짜(date) 입력칸 추가: 일회성 일정은 기존 날짜 키에서 제거 후 새 날짜 키로 이동(다른 필드 보존·중복 금지), 매주·매월·매년 반복은 요일·월일 규칙을, 기간 일정은 기간을 같은 일수만큼 안전하게 이동 -->
 <!-- v97 · 2026-12-22 · Supabase 전송량(egress) 절약: 자동 동기화 2분 주기 + 화면 보일 때만 + 감상 사진 등 대용량 키(cultureLogs)는 sbrev 변경 표시를 보고 바뀐 것만 개별 수신. 수동 ☁️·처음 여는 기기는 전체 동기화 -->
 <html lang="ko" data-wide>
 <head>
@@ -1597,6 +1598,10 @@
           </div>
           <div class="sched-form hidden" id="schedForm">
             <input class="input" id="schedTitleInput" type="text" placeholder="일정 이름 (예: 학부모 상담, 헬스, 보충)" />
+            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+              <label for="schedDateInput" style="font-size:12px; color:var(--text-sub); font-weight:700; white-space:nowrap; flex-shrink:0;">날짜</label>
+              <input class="input" id="schedDateInput" type="date" style="flex:1 1 0; min-width:0; padding:7px 8px; font-size:13px;" />
+            </div>
             <div style="display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(0, 1fr); gap:6px; align-items:center;">
               <div style="display:flex; align-items:center; gap:4px;">
                 <select class="select" id="schedStartSel" style="flex:1; padding:7px 6px; font-size:13px;"></select>
@@ -2847,6 +2852,40 @@ function getYearlySchedules() {
 function saveYearlySchedules(list) {
   lsSet('sched:yearly', list);
 }
+
+// 일정 수정 시 날짜 변경 지원 (?v=103)
+function shiftDateString(dateStr, deltaDays) {
+  const d = parseDate(dateStr);
+  d.setDate(d.getDate() + deltaDays);
+  return fmtDate(d);
+}
+function dateDiffDays(aStr, bStr) {
+  return Math.round((parseDate(aStr) - parseDate(bStr)) / 86400000);
+}
+// 매주 반복: 수정을 연 날짜의 요일을 새 날짜의 요일로 옮긴다(직접 고른 다른 요일은 유지).
+function movedWeeklyDays(days, oldDate, newDate) {
+  const list = Array.isArray(days) ? [...days] : [];
+  const oldDow = parseDate(oldDate).getDay();
+  const newDow = parseDate(newDate).getDay();
+  if (oldDow === newDow) return list;
+  const out = list.filter(d => d !== oldDow);
+  if (!out.includes(newDow)) out.push(newDow);
+  return out.length ? out : [newDow];
+}
+// 일회성 일정을 다른 날짜로 이동: 기존 날짜 키에서 해당 id를 제거하고 새 날짜 키에 저장(다른 필드는 그대로).
+function moveOnceSchedule(oldDate, newDate, id, patch) {
+  const cur = getOnceSchedules(oldDate).find(x => x.id === id);
+  if (!cur) return;
+  const updated = { ...cur, ...patch };
+  if (oldDate === newDate) {
+    saveOnceSchedules(oldDate, getOnceSchedules(oldDate).map(x => x.id === id ? updated : x));
+    return;
+  }
+  saveOnceSchedules(oldDate, getOnceSchedules(oldDate).filter(x => x.id !== id));
+  const nextList = getOnceSchedules(newDate).filter(x => x.id !== id);
+  nextList.push(updated);
+  saveOnceSchedules(newDate, nextList);
+}
 function getSchedulesForDate(dateStr) {
   const dow = parseDate(dateStr).getDay();
   const dom = Number(dateStr.slice(8, 10));
@@ -3121,7 +3160,8 @@ function renderSchedules() {
               ? lsGet('sched:multi', []).find(x => x.id === id)
               : getOnceSchedules(selectedDate).find(x => x.id === id))));
       if (!target) return;
-      editingSched = { kind, id };
+      editingSched = { kind, id, date: selectedDate };
+      setSchedFormDate(selectedDate);
       document.getElementById('schedTitleInput').value = target.title || '';
       const [tS, tE] = parseSchedTimeRange(target.time || '');
       setSchedTimeDropdowns(tS, tE);
@@ -4566,6 +4606,7 @@ function renderAll() {
 // Schedule form bindings
 let selectedRepeatDows = [parseDate(selectedDate).getDay()];
 let editingSched = null;
+let _schedFormDate = selectedDate;
 
 function parseSchedTimeRange(tStr) {
   if (!tStr) return ['', ''];
@@ -4604,6 +4645,11 @@ function getSchedTimeRangeValue() {
   return s || e;
 }
 
+function setSchedFormDate(ds) {
+  const inp = document.getElementById('schedDateInput');
+  if (inp) inp.value = ds || selectedDate;
+  _schedFormDate = inp ? (inp.value || selectedDate) : selectedDate;
+}
 function resetSchedForm() {
   editingSched = null;
   document.getElementById('schedTitleInput').value = '';
@@ -4614,6 +4660,7 @@ function resetSchedForm() {
   setSchedColorPicker('');
   document.getElementById('schedDowWrap').classList.add('hidden');
   document.getElementById('schedRangeWrap').classList.add('hidden');
+  setSchedFormDate(selectedDate);
   document.getElementById('schedStartInput').value = selectedDate;
   document.getElementById('schedEndInput').value = selectedDate;
   document.getElementById('schedEndInput').disabled = false;
@@ -4673,6 +4720,31 @@ document.getElementById('schedNoEndChk').addEventListener('change', e => {
     if (!endInp.value) endInp.value = document.getElementById('schedStartInput').value || selectedDate;
   }
 });
+function onSchedDateInputChange(e) {
+  const newDate = (e && e.target && e.target.value) || selectedDate;
+  const prevDate = _schedFormDate || selectedDate;
+  if (newDate === prevDate) return;
+  const delta = dateDiffDays(newDate, prevDate);
+  const repeat = document.getElementById('schedRepeatSelect').value;
+  if (repeat === 'multi') {
+    // 기간 일정: 날짜를 바꾸면 기간 전체를 같은 일수만큼 평행 이동한다(길이 유지).
+    const sInp = document.getElementById('schedStartInput');
+    const eInp = document.getElementById('schedEndInput');
+    if (sInp.value) sInp.value = shiftDateString(sInp.value, delta);
+    if (!document.getElementById('schedNoEndChk').checked && eInp.value) eInp.value = shiftDateString(eInp.value, delta);
+  } else if (repeat === 'weekly') {
+    // 매주 반복: 요일을 하나만 골라 둔 기본 상태면 새 날짜의 요일로 따라 움직인다.
+    const oldDow = parseDate(prevDate).getDay();
+    const newDow = parseDate(newDate).getDay();
+    if (selectedRepeatDows.length === 1 && selectedRepeatDows[0] === oldDow && newDow !== oldDow) {
+      selectedRepeatDows = [newDow];
+      renderDowPicker();
+    }
+  }
+  _schedFormDate = newDate;
+}
+document.getElementById('schedDateInput').addEventListener('input', onSchedDateInputChange);
+document.getElementById('schedDateInput').addEventListener('change', onSchedDateInputChange);
 document.getElementById('saveSchedBtn').addEventListener('click', () => {
   const title = document.getElementById('schedTitleInput').value.trim();
   const time = getSchedTimeRangeValue();
@@ -4680,64 +4752,81 @@ document.getElementById('saveSchedBtn').addEventListener('click', () => {
   const color = document.getElementById('schedColorInput')?.value || '';
   const note = document.getElementById('schedNoteInput').value.trim();
   if (!title) return;
+  const dateInp = document.getElementById('schedDateInput');
+  const baseDate = (dateInp && dateInp.value) || selectedDate;
+  const editDate = (editingSched && editingSched.date) || selectedDate;
   if (editingSched && editingSched.kind === repeat) {
     const keepId = editingSched.id;
     if (repeat === 'weekly') {
-      const days = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(selectedDate).getDay()];
+      const picked = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(editDate).getDay()];
+      const days = movedWeeklyDays(picked, editDate, baseDate);
       saveWeeklySchedules(getWeeklySchedules().map(x => x.id === keepId ? { ...x, title, time, days, note, color } : x));
     } else if (repeat === 'monthly') {
-      const day = Number(selectedDate.slice(8, 10));
+      const day = Number(baseDate.slice(8, 10));
       saveMonthlySchedules(getMonthlySchedules().map(x => x.id === keepId ? { ...x, title, time, day, note, color } : x));
     } else if (repeat === 'yearly') {
-      const monthDay = selectedDate.slice(5, 10);
+      const monthDay = baseDate.slice(5, 10);
       saveYearlySchedules(getYearlySchedules().map(x => x.id === keepId ? { ...x, title, time, monthDay, note, color } : x));
     } else if (repeat === 'multi') {
       const sDate = document.getElementById('schedStartInput').value || selectedDate;
       const eRaw = document.getElementById('schedNoEndChk').checked ? '' : document.getElementById('schedEndInput').value;
-      const startDate = eRaw && eRaw < sDate ? eRaw : sDate;
-      const endDate = eRaw ? (eRaw < sDate ? sDate : eRaw) : '';
+      let startDate = eRaw && eRaw < sDate ? eRaw : sDate;
+      let endDate = eRaw ? (eRaw < sDate ? sDate : eRaw) : '';
+      const delta = _schedFormDate && baseDate !== _schedFormDate ? dateDiffDays(baseDate, _schedFormDate) : 0;
+      if (delta) {
+        startDate = shiftDateString(startDate, delta);
+        if (endDate) endDate = shiftDateString(endDate, delta);
+      }
       lsSet('sched:multi', lsGet('sched:multi', []).map(x => x.id === keepId ? { ...x, title, time, startDate, endDate, note, color } : x));
     } else {
-      saveOnceSchedules(selectedDate, getOnceSchedules(selectedDate).map(x => x.id === keepId ? { ...x, title, time, note, color } : x));
+      moveOnceSchedule(editDate, baseDate, keepId, { title, time, note, color });
     }
   } else {
     if (editingSched) {
       const oldKind = editingSched.kind;
       const oldId = editingSched.id;
+      const oldDate = editingSched.date || selectedDate;
       if (oldKind === 'weekly') saveWeeklySchedules(getWeeklySchedules().filter(x => x.id !== oldId));
       else if (oldKind === 'monthly') saveMonthlySchedules(getMonthlySchedules().filter(x => x.id !== oldId));
       else if (oldKind === 'yearly') saveYearlySchedules(getYearlySchedules().filter(x => x.id !== oldId));
       else if (oldKind === 'multi') lsSet('sched:multi', lsGet('sched:multi', []).filter(x => x.id !== oldId));
-      else saveOnceSchedules(selectedDate, getOnceSchedules(selectedDate).filter(x => x.id !== oldId));
+      else saveOnceSchedules(oldDate, getOnceSchedules(oldDate).filter(x => x.id !== oldId));
     }
     const keepId = editingSched ? editingSched.id : null;
+    const anchorDate = editingSched ? editDate : selectedDate;
     if (repeat === 'weekly') {
-      const days = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(selectedDate).getDay()];
+      const picked = selectedRepeatDows.length ? [...selectedRepeatDows] : [parseDate(anchorDate).getDay()];
+      const days = movedWeeklyDays(picked, anchorDate, baseDate);
       const list = getWeeklySchedules();
       list.push({ id: keepId || ('sw_' + Date.now()), title, time, days, note, color });
       saveWeeklySchedules(list);
     } else if (repeat === 'monthly') {
-      const day = Number(selectedDate.slice(8, 10));
+      const day = Number(baseDate.slice(8, 10));
       const list = getMonthlySchedules();
       list.push({ id: keepId || ('sm_' + Date.now()), title, time, day, note, color });
       saveMonthlySchedules(list);
     } else if (repeat === 'yearly') {
-      const monthDay = selectedDate.slice(5, 10);
+      const monthDay = baseDate.slice(5, 10);
       const list = getYearlySchedules();
       list.push({ id: keepId || ('sy_' + Date.now()), title, time, monthDay, note, color });
       saveYearlySchedules(list);
     } else if (repeat === 'multi') {
       const sDate = document.getElementById('schedStartInput').value || selectedDate;
       const eRaw = document.getElementById('schedNoEndChk').checked ? '' : document.getElementById('schedEndInput').value;
-      const startDate = eRaw && eRaw < sDate ? eRaw : sDate;
-      const endDate = eRaw ? (eRaw < sDate ? sDate : eRaw) : '';
+      let startDate = eRaw && eRaw < sDate ? eRaw : sDate;
+      let endDate = eRaw ? (eRaw < sDate ? sDate : eRaw) : '';
+      const delta = _schedFormDate && baseDate !== _schedFormDate ? dateDiffDays(baseDate, _schedFormDate) : 0;
+      if (delta) {
+        startDate = shiftDateString(startDate, delta);
+        if (endDate) endDate = shiftDateString(endDate, delta);
+      }
       const list = lsGet('sched:multi', []);
       list.push({ id: keepId || ('smu_' + Date.now()), title, time, startDate, endDate, note, color });
       lsSet('sched:multi', list);
     } else {
-      const list = getOnceSchedules(selectedDate);
+      const list = getOnceSchedules(baseDate);
       list.push({ id: keepId || ('so_' + Date.now()), title, time, note, color, done: false });
-      saveOnceSchedules(selectedDate, list);
+      saveOnceSchedules(baseDate, list);
     }
   }
   resetSchedForm();
