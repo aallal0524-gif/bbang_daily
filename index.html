@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v105 · 2026-12-26 · 🗓️ 시간표 30분 칸 높이 고정(22px, 1시간=44px)·긴 메모는 셀에서 숨김·학년/반명 2줄 중앙정렬(단어 쪼개짐 0)·셀 탭 시 상세/메모 팝업(✏️ 수정하기·닫기) -->
 <!-- v103 · 2026-12-24 · 🗓️ 일정 수정 폼에 날짜(date) 입력칸 추가: 일회성 일정은 기존 날짜 키에서 제거 후 새 날짜 키로 이동(다른 필드 보존·중복 금지), 매주·매월·매년 반복은 요일·월일 규칙을, 기간 일정은 기간을 같은 일수만큼 안전하게 이동 -->
 <!-- v97 · 2026-12-22 · Supabase 전송량(egress) 절약: 자동 동기화 2분 주기 + 화면 보일 때만 + 감상 사진 등 대용량 키(cultureLogs)는 sbrev 변경 표시를 보고 바뀐 것만 개별 수신. 수동 ☁️·처음 여는 기기는 전체 동기화 -->
 <html lang="ko" data-wide>
@@ -352,6 +353,34 @@
     cursor: pointer;
     white-space: nowrap;
   }
+
+  /* 🗓️ 주간 시간표: 30분 칸 높이 고정 = 22px(1시간 44px), 긴 내용은 잘라 일정한 간격 유지 (?v=105) */
+  .tt-table { width: 100%; border-collapse: collapse; min-width: 560px; table-layout: fixed; }
+  .tt-table tr.tt-row { height: 22px; }
+  .tt-table td.tt-cell-empty { height: 22px; max-height: 22px; padding: 0; }
+  .tt-table td.tt-ev { position: relative; padding: 0; overflow: hidden; vertical-align: middle; cursor: pointer; }
+  .tt-ev-in { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; width: 100%; padding: 1px 3px; overflow: hidden; box-sizing: border-box; line-height: 1.25; }
+  .tt-title { width: 100%; font-size: 11px; font-weight: 800; line-height: 1.25; word-break: keep-all; overflow-wrap: normal; }
+  .tt-clamp2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .tt-grade { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.22; }
+  .tt-rest { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.22; }
+  .tt-extra { font-size: 9px; font-weight: 700; line-height: 1.15; white-space: nowrap; opacity: .88; margin-top: 1px; }
+  .tt-ev:active { filter: brightness(0.97); }
+
+  /* 시간표 셀 상세 · 메모 팝업 */
+  .tt-modal { position: fixed; inset: 0; z-index: 190; background: rgba(24, 16, 10, 0.45); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .tt-modal-card { width: 100%; max-width: 360px; max-height: 78vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.25); padding: 16px 16px 14px; }
+  .tt-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .tt-modal-kind { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
+  .tt-modal-x { border: none; background: var(--surface-2); color: var(--text-sub); width: 28px; height: 28px; border-radius: 50%; font-size: 13px; line-height: 1; cursor: pointer; flex-shrink: 0; }
+  .tt-detail-title { font-size: 17px; font-weight: 800; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .tt-detail-meta { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--text-sub); font-weight: 600; }
+  .tt-detail-meta b { color: var(--text); }
+  .tt-detail-memo { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; color: var(--text); }
+  .tt-detail-memo-label { font-size: 11px; font-weight: 800; color: var(--text-sub); margin-bottom: 4px; }
+  .tt-detail-hint { margin-top: 10px; font-size: 11.5px; font-weight: 600; color: var(--text-sub); }
+  .tt-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .tt-modal-actions .btn, .tt-modal-actions .btn-ghost { padding: 8px 14px; font-size: 13px; }
 
   /* Class routine block */
   .class-box {
@@ -2310,6 +2339,23 @@
   <div class="lb-cap" id="culLightboxCap"></div>
 </div>
 
+<div id="ttDetailModal" class="tt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="ttDetailTitle">
+  <div class="tt-modal-card">
+    <div class="tt-modal-head">
+      <span class="tt-modal-kind" id="ttDetailKind"></span>
+      <button type="button" class="tt-modal-x" id="ttDetailCloseX" aria-label="닫기">✕</button>
+    </div>
+    <div class="tt-detail-title" id="ttDetailTitle"></div>
+    <div class="tt-detail-meta" id="ttDetailMeta"></div>
+    <div class="tt-detail-memo hidden" id="ttDetailMemo"></div>
+    <div class="tt-detail-hint hidden" id="ttDetailHint"></div>
+    <div class="tt-modal-actions">
+      <button type="button" class="btn-ghost" id="ttDetailCloseBtn">닫기</button>
+      <button type="button" class="btn hidden" id="ttDetailEditBtn">✏️ 수정하기</button>
+    </div>
+  </div>
+</div>
+
 <nav class="tabbar">
   <button class="tab-btn active" data-tab="today"><span class="tab-ico">📅</span><span>오늘</span></button>
   <button class="tab-btn" data-tab="calendar"><span class="tab-ico">📆</span><span>월간</span></button>
@@ -3150,38 +3196,7 @@ function renderSchedules() {
     btn.addEventListener('click', e => {
       e.stopPropagation();
       const [kind, id] = btn.dataset.sedit.split(':');
-      const target = kind === 'weekly'
-        ? getWeeklySchedules().find(x => x.id === id)
-        : (kind === 'monthly'
-          ? getMonthlySchedules().find(x => x.id === id)
-          : (kind === 'yearly'
-            ? getYearlySchedules().find(x => x.id === id)
-            : (kind === 'multi'
-              ? lsGet('sched:multi', []).find(x => x.id === id)
-              : getOnceSchedules(selectedDate).find(x => x.id === id))));
-      if (!target) return;
-      editingSched = { kind, id, date: selectedDate };
-      setSchedFormDate(selectedDate);
-      document.getElementById('schedTitleInput').value = target.title || '';
-      const [tS, tE] = parseSchedTimeRange(target.time || '');
-      setSchedTimeDropdowns(tS, tE);
-      document.getElementById('schedNoteInput').value = target.note || '';
-      document.getElementById('schedRepeatSelect').value = kind;
-      document.getElementById('schedRepeatSelect').disabled = false;
-      setSchedColorPicker(target.color || '');
-      document.getElementById('schedDowWrap').classList.toggle('hidden', kind !== 'weekly');
-      document.getElementById('schedRangeWrap').classList.toggle('hidden', kind !== 'multi');
-      document.getElementById('schedStartInput').value = target.startDate || selectedDate;
-      const _editNoEnd = kind === 'multi' && !target.endDate;
-      document.getElementById('schedNoEndChk').checked = _editNoEnd;
-      document.getElementById('schedEndInput').value = _editNoEnd ? '' : (target.endDate || selectedDate);
-      document.getElementById('schedEndInput').disabled = _editNoEnd;
-      selectedRepeatDows = kind === 'weekly' && Array.isArray(target.days) ? [...target.days] : [parseDate(selectedDate).getDay()];
-      renderDowPicker();
-      document.getElementById('cancelSchedEditBtn').classList.remove('hidden');
-      document.getElementById('saveSchedBtn').textContent = '수정 저장';
-      document.getElementById('schedForm').classList.remove('hidden');
-      document.getElementById('schedTitleInput').focus();
+      if (openSchedEditForm(kind, id, selectedDate)) document.getElementById('schedTitleInput').focus();
     });
   });
 
@@ -4007,6 +4022,89 @@ const TT_COLOR_STYLES = {
   purple: { bg: '#f3e8ff', bd: '#d8b4fe', tx: '#6b21a8', hex: '#c084fc' },
   slate: { bg: '#f1f5f9', bd: '#cbd5e1', tx: '#334155', hex: '#94a3b8' }
 };
+
+// 🗓️ 시간표 30분 칸 고정 높이(px). 1시간 = 44px — 긴 제목·메모가 있어도 행 높이가 늘어나지 않는다 (?v=105)
+const TT_SLOT_H = 22;
+function ttKindLabel(kind) {
+  return ({
+    once: '📌 이 날 일정', weekly: '🔁 매주 반복', monthly: '🗓️ 매월 반복', yearly: '📅 매년 반복', multi: '📆 기간 일정',
+    class: '🏫 학원 수업', tt: '🗓️ 시간표 일정', lunch: '🍱 식사 시간'
+  })[kind] || '📌 일정';
+}
+// 학년 + 나머지(반명)를 두 줄로 나눈다 — '🌟 고1 alpha' → 1줄 '🌟 고1', 2줄 'alpha' (앞뒤 공백은 .trim())
+// 영단어·한글 어절 중간은 절대 쪼개지 않는다(word-break: keep-all / overflow-wrap: normal).
+function ttTitleHtml(rawTitle) {
+  const t = String(rawTitle || '').trim().replace(/\s+/g, ' ');
+  const isGrade = s => /^(예비)?[중고][1-3]$/.test(s);
+  const isEmojiOnly = s => /^[^\p{L}\p{N}]+$/u.test(s);
+  const tokens = t.split(' ');
+  let line1 = '', line2 = '';
+  if (tokens.length >= 2 && isGrade(tokens[0])) {
+    line1 = tokens[0];
+    line2 = tokens.slice(1).join(' ');
+  } else if (tokens.length >= 3 && isEmojiOnly(tokens[0]) && isGrade(tokens[1])) {
+    line1 = tokens[0] + ' ' + tokens[1];
+    line2 = tokens.slice(2).join(' ');
+  }
+  if (line1) {
+    return `<div class="tt-title"><span class="tt-grade">${escapeHtml(line1)}</span>${line2 ? `<span class="tt-rest">${escapeHtml(line2)}</span>` : ''}</div>`;
+  }
+  return `<div class="tt-title tt-clamp2">${escapeHtml(t)}</div>`;
+}
+// 시간표 셀을 누르면 뜨는 상세·메모 팝업 (?v=105)
+function openTtDetailModal(ev) {
+  if (!ev) return;
+  window._ttDetailTarget = ev;
+  const modal = document.getElementById('ttDetailModal');
+  if (!modal) return;
+  const pal = ev.pal || {};
+  const kindEl = document.getElementById('ttDetailKind');
+  kindEl.textContent = ev.kindLabel || ttKindLabel(ev.kindKey);
+  kindEl.style.background = pal.bg || 'var(--surface-2)';
+  kindEl.style.color = pal.tx || 'var(--text)';
+  kindEl.style.borderColor = pal.bd || 'var(--border)';
+  document.getElementById('ttDetailTitle').textContent = String(ev.title || '').trim();
+  const dt = ev.dateStr ? parseDate(ev.dateStr) : null;
+  const dateLabel = dt && !isNaN(dt.getTime()) ? `${dt.getMonth() + 1}/${dt.getDate()}(${DOW_NAMES[dt.getDay()]})` : '';
+  const timeLabel = String(ev.tStr || '').trim();
+  const meta = [];
+  if (dateLabel || timeLabel) {
+    meta.push(`<div>📅 <b>${dateLabel}</b>${timeLabel ? ' · ' + escapeHtml(timeLabel) : ''}${ev.startTag ? ' ' + escapeHtml(ev.startTag) : ''}</div>`);
+  }
+  if (ev.subject) meta.push(`<div>📚 과목 · ${escapeHtml(ev.subject)}</div>`);
+  const metaEl = document.getElementById('ttDetailMeta');
+  metaEl.innerHTML = meta.join('');
+  metaEl.classList.toggle('hidden', !meta.length);
+  const memoEl = document.getElementById('ttDetailMemo');
+  const note = String(ev.note || '').trim();
+  if (note) {
+    memoEl.innerHTML = `<div class="tt-detail-memo-label">📝 메모</div><div>${escapeHtml(note)}</div>`;
+    memoEl.classList.remove('hidden');
+  } else {
+    memoEl.innerHTML = '';
+    memoEl.classList.add('hidden');
+  }
+  const hintEl = document.getElementById('ttDetailHint');
+  const editBtn = document.getElementById('ttDetailEditBtn');
+  if (ev.editPayload) {
+    editBtn.classList.remove('hidden');
+    hintEl.classList.add('hidden');
+  } else {
+    editBtn.classList.add('hidden');
+    if (ev.kindKey === 'class') {
+      hintEl.textContent = '🏫 학원 수업은 빵돌이에서 관리해요';
+      hintEl.classList.remove('hidden');
+    } else {
+      hintEl.classList.add('hidden');
+    }
+  }
+  modal.classList.remove('hidden');
+}
+function closeTtDetailModal() {
+  const modal = document.getElementById('ttDetailModal');
+  if (modal) modal.classList.add('hidden');
+  window._ttDetailTarget = null;
+}
 function getTtBlocks() {
   return lsGet('ttBlocks', []);
 }
@@ -4187,7 +4285,10 @@ function renderTimetableGrid() {
       if (e > maxM) maxM = e;
       const isUp = c.startDate && weekSun < c.startDate;
       const startTag = c.startDate && (ttShowAll || isUp) ? `(${c.startDate.slice(5).replace('-','/')} 개강)` : '';
-      eventsByDow[dow].push({ s, e, tStr, title: c.name, sub: c.subject, pal: classColorBg(c), startTag, customId: null });
+      eventsByDow[dow].push({
+        s, e, tStr, title: c.name, sub: c.subject, pal: classColorBg(c), startTag, customId: null,
+        dateStr: ds || '', kindKey: 'class', kindLabel: ttKindLabel('class'), subject: c.subject || '', note: '', editPayload: null
+      });
     });
   });
 
@@ -4214,6 +4315,7 @@ function renderTimetableGrid() {
         s, e, tStr: b.time, title: b.title,
         sub: subLabel,
         pal, startTag: '', customId: b.id,
+        dateStr: ds || '', kindKey: 'tt', kindLabel: ttKindLabel('tt'), subject: '', note: b.note || '',
         editPayload: { kind: 'tt', id: b.id, title: b.title, time: b.time, note: b.note || '', color: b.color || 'peacock', scope: b.scope || 'weekly', startDate: b.startDate || '', endDate: b.endDate || '', weekMon: b.weekMon || '' }
       });
     });
@@ -4234,9 +4336,11 @@ function renderTimetableGrid() {
       if (s < minM) minM = s;
       if (e > maxM) maxM = e;
       const pal = TT_COLOR_STYLES[sc.color] || TT_COLOR_STYLES.green;
+      const scKind = sc.kind || 'once';
       eventsByDow[dow].push({
         s, e, tStr: sc.time, title: sc.title, sub: sc.note || '', pal, startTag: '', customId: null,
-        editPayload: { kind: sc.isWeekly ? 'weekly' : 'once', ds, id: sc.id, title: sc.title, time: sc.time, note: sc.note || '', color: sc.color || 'green' }
+        dateStr: ds, kindKey: scKind, kindLabel: ttKindLabel(scKind), subject: '', note: sc.note || '',
+        editPayload: { kind: scKind, ds, id: sc.id, title: sc.title, time: sc.time, note: sc.note || '', color: sc.color || 'green' }
       });
     });
   });
@@ -4250,7 +4354,8 @@ function renderTimetableGrid() {
     if (eventsByDow[dow].some(ev => ev.s < lunchE && ev.e > lunchS)) return;
     eventsByDow[dow].push({
       s: lunchS, e: lunchE, tStr: '13:00-14:00', title: '🍱 식사', sub: '',
-      pal: { bg: '#e5e7eb', bd: '#cbd5e1', tx: '#4b5563', hex: '#94a3b8' }, startTag: '', customId: null
+      pal: { bg: '#e5e7eb', bd: '#cbd5e1', tx: '#4b5563', hex: '#94a3b8' }, startTag: '', customId: null,
+      dateStr: ds, kindKey: 'lunch', kindLabel: ttKindLabel('lunch'), subject: '', note: '', editPayload: null
     });
   });
   minM = Math.floor(minM / 30) * 30;
@@ -4273,7 +4378,7 @@ function renderTimetableGrid() {
 
   const skip = { 1: {}, 2: {}, 3: {}, 4: {}, 5: {}, 6: {}, 0: {} };
   const rows = [];
-  window._ttEditList = [];
+  window._ttDetailList = [];
   for (let i = 0; i < totalSlots; i++) {
     const slotStart = minM + i * 30;
     const tLabel = `<td style="padding:2px 3px; font-size:10px; font-family:'JetBrains Mono',monospace; color:var(--text-sub); border:1px solid var(--border); text-align:center; white-space:nowrap; background:var(--bg-soft);">${minToTime(slotStart)}</td>`;
@@ -4287,23 +4392,24 @@ function renderTimetableGrid() {
         const span = Math.min(totalSlots - i, Math.max(1, endSlot - i));
         for (let k = 1; k < span; k++) skip[dow][i + k] = true;
         const pal = ev.pal;
-        const startTag = ev.startTag ? `<div style="font-size:9.5px; opacity:.85; margin-top:2px;">${escapeHtml(ev.startTag)}</div>` : '';
-        const exactTimeTag = (ev.s % 30 !== 0 || ev.e % 30 !== 0) ? `<div style="font-size:9.5px; font-weight:700; opacity:.9; margin-top:1px; white-space:nowrap;">${escapeHtml(minToTime(ev.s) + '-' + minToTime(ev.e))}</div>` : '';
-        const editIdx = ev.editPayload ? (window._ttEditList = window._ttEditList || []).push(ev.editPayload) - 1 : -1;
-        const editBtn = editIdx >= 0 ? `<button type="button" data-edit-tt="${editIdx}" style="position:absolute; top:2px; right:3px; border:none; background:transparent; color:${pal.tx}; font-size:10px; opacity:.75; cursor:pointer; padding:0;">✏️</button>` : '';
-        tds.push(`<td rowspan="${span}" style="position:relative; padding:4px 3px; background:${pal.bg}; border:1px dashed ${pal.bd}; color:${pal.tx}; text-align:center; vertical-align:middle; line-height:1.3;">
-          ${editBtn}
-          <div style="font-size:11.5px; font-weight:800;">${escapeHtml(ev.title)}</div>
-          ${ev.sub ? `<div style="font-size:10px; opacity:.88;">${escapeHtml(ev.sub)}</div>` : ''}
-          ${exactTimeTag}
-          ${startTag}
+        const blockH = span * TT_SLOT_H;
+        // 셀 안에는 짧은 제목만 — 메모·주소·전화번호 등은 셀을 누르면 뜨는 상세 팝업에서 전체 표시 (?v=105)
+        const detIdx = (window._ttDetailList = window._ttDetailList || []).push({ ...ev, pal, slotSpan: span }) - 1;
+        const exactTimeTag = (ev.s % 30 !== 0 || ev.e % 30 !== 0) ? `<div class="tt-extra">${escapeHtml(minToTime(ev.s) + '-' + minToTime(ev.e))}</div>` : '';
+        const startTag = ev.startTag ? `<div class="tt-extra">${escapeHtml(ev.startTag)}</div>` : '';
+        tds.push(`<td rowspan="${span}" class="tt-ev" data-tt-ev="${detIdx}" role="button" tabindex="0" aria-label="${escapeHtml(ev.title)} 자세히 보기" style="height:${blockH}px; max-height:${blockH}px; background:${pal.bg}; border:1px dashed ${pal.bd}; color:${pal.tx};">
+          <div class="tt-ev-in" style="height:${blockH - 2}px;">
+            ${ttTitleHtml(ev.title)}
+            ${exactTimeTag}
+            ${startTag}
+          </div>
         </td>`);
       } else {
         const emptyBg = closedByDow[dow] ? 'rgba(254,226,226,0.28)' : 'var(--card)';
-        tds.push(`<td style="height:20px; border:1px dashed var(--border); background:${emptyBg};"></td>`);
+        tds.push(`<td class="tt-cell-empty" style="border:1px dashed var(--border); background:${emptyBg};"></td>`);
       }
     }
-    rows.push(`<tr style="height:20px;">${tLabel}${tds.join('')}${tLabel}</tr>`);
+    rows.push(`<tr class="tt-row">${tLabel}${tds.join('')}${tLabel}</tr>`);
   }
 
   const weeklyCustom = getWeeklySchedules();
@@ -4314,9 +4420,9 @@ function renderTimetableGrid() {
 
   ttEl.innerHTML = `
     <div style="font-size:11px; color:var(--text-sub); margin-bottom:6px; text-align:right;">
-      🍞 빵돌이 실시간 연동 · ✏️ 눌러서 수정
+      🍞 빵돌이 실시간 연동 · 👆 시간표를 누르면 메모 보기
     </div>
-    <table style="width:100%; border-collapse:collapse; min-width:560px; table-layout:fixed;">
+    <table class="tt-table">
       <thead>
         <tr>${timeTh}${ths}${timeTh}</tr>
       </thead>
@@ -4324,11 +4430,14 @@ function renderTimetableGrid() {
     </table>
     ${weeklyExtra}`;
   renderReportWeekNav();
-  ttEl.querySelectorAll('[data-edit-tt]').forEach(b => {
-    b.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const target = (window._ttEditList || [])[Number(b.dataset.editTt)];
-      if (target) openTtEditBox(target);
+  ttEl.querySelectorAll('[data-tt-ev]').forEach(td => {
+    const openDetail = () => {
+      const ev = (window._ttDetailList || [])[Number(td.dataset.ttEv)];
+      if (ev) openTtDetailModal(ev);
+    };
+    td.addEventListener('click', openDetail);
+    td.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(); }
     });
   });
 }
@@ -4705,6 +4814,44 @@ function resetSchedForm() {
   document.getElementById('schedForm').classList.add('hidden');
 }
 
+// 오늘 탭 일정 수정 폼(✏️)을 여는 공용 함수 — 오늘 탭 목록과 시간표 상세 팝업의 '✏️ 수정하기'가 같이 쓴다 (?v=105)
+function openSchedEditForm(kind, id, dateStr) {
+  const ds = dateStr || selectedDate;
+  const target = kind === 'weekly'
+    ? getWeeklySchedules().find(x => x.id === id)
+    : (kind === 'monthly'
+      ? getMonthlySchedules().find(x => x.id === id)
+      : (kind === 'yearly'
+        ? getYearlySchedules().find(x => x.id === id)
+        : (kind === 'multi'
+          ? lsGet('sched:multi', []).find(x => x.id === id)
+          : getOnceSchedules(ds).find(x => x.id === id))));
+  if (!target) return false;
+  selectedDate = ds;
+  editingSched = { kind, id, date: ds };
+  setSchedFormDate(ds);
+  document.getElementById('schedTitleInput').value = target.title || '';
+  const [tS, tE] = parseSchedTimeRange(target.time || '');
+  setSchedTimeDropdowns(tS, tE);
+  document.getElementById('schedNoteInput').value = target.note || '';
+  document.getElementById('schedRepeatSelect').value = kind;
+  document.getElementById('schedRepeatSelect').disabled = false;
+  setSchedColorPicker(target.color || '');
+  document.getElementById('schedDowWrap').classList.toggle('hidden', kind !== 'weekly');
+  document.getElementById('schedRangeWrap').classList.toggle('hidden', kind !== 'multi');
+  document.getElementById('schedStartInput').value = target.startDate || ds;
+  const _editNoEnd = kind === 'multi' && !target.endDate;
+  document.getElementById('schedNoEndChk').checked = _editNoEnd;
+  document.getElementById('schedEndInput').value = _editNoEnd ? '' : (target.endDate || ds);
+  document.getElementById('schedEndInput').disabled = _editNoEnd;
+  selectedRepeatDows = kind === 'weekly' && Array.isArray(target.days) ? [...target.days] : [parseDate(ds).getDay()];
+  renderDowPicker();
+  document.getElementById('cancelSchedEditBtn').classList.remove('hidden');
+  document.getElementById('saveSchedBtn').textContent = '수정 저장';
+  document.getElementById('schedForm').classList.remove('hidden');
+  return true;
+}
+
 function renderDowPicker() {
   const el = document.getElementById('schedDowPicker');
   el.innerHTML = [1,2,3,4,5,6,0].map(dow => `
@@ -4949,6 +5096,29 @@ document.getElementById('ttDowChips').querySelectorAll('[data-tt-dow]').forEach(
 document.getElementById('ttEditCancelBtn').addEventListener('click', () => {
   document.getElementById('ttEditBox').classList.add('hidden');
   _ttEditTarget = null;
+});
+// 시간표 셀 상세·메모 팝업 버튼 (?v=105)
+document.getElementById('ttDetailCloseBtn').addEventListener('click', closeTtDetailModal);
+document.getElementById('ttDetailCloseX').addEventListener('click', closeTtDetailModal);
+document.getElementById('ttDetailModal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeTtDetailModal();
+});
+document.getElementById('ttDetailEditBtn').addEventListener('click', () => {
+  const ev = window._ttDetailTarget;
+  if (!ev || !ev.editPayload) return;
+  const p = ev.editPayload;
+  closeTtDetailModal();
+  if (p.kind === 'tt' || p.kind === 'once' || p.kind === 'weekly') {
+    // 기존 시간표 일정 수정 상자(제목·시간·메모·색상)
+    openTtEditBox(p);
+    const box = document.getElementById('ttEditBox');
+    if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } else if (openSchedEditForm(p.kind, p.id, p.ds)) {
+    // 매월·매년·기간 일정은 오늘 탭의 일정 수정 폼(날짜 변경 포함)으로
+    switchTab('today');
+    const form = document.getElementById('schedForm');
+    if (form && form.scrollIntoView) form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 });
 document.getElementById('ttEditDelBtn').addEventListener('click', () => {
   if (!_ttEditTarget) return;
@@ -7710,6 +7880,8 @@ function escCloseTopLayer() {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
   };
+  // 0) 시간표 셀 상세·메모 팝업
+  if (shown('ttDetailModal')) { closeTtDetailModal(); return true; }
   // 1) 사진 크게 보기(라이트박스)
   if (shown('culLightbox')) { closeCulLightbox(); return true; }
   // 2) 감상 폼 안의 사진 주소 입력줄 → 3) 감상 폼
