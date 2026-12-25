@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- v105 · 2026-12-26 · 🗓️ 시간표 30분 칸 높이 고정(22px, 1시간=44px)·긴 메모는 셀에서 숨김·학년/반명 2줄 중앙정렬(단어 쪼개짐 0)·셀 탭 시 상세/메모 팝업(✏️ 수정하기·닫기) -->
+<!-- v106 · 2026-12-26 · 🗓️ 시간표 칸 안에 시작~종료 시간 한 줄 추가(1시간 이상 블록만, 30분 칸은 제목만)·고정 높이 22px/44px·2줄 중앙정렬·상세/메모 팝업 유지 -->
 <!-- v103 · 2026-12-24 · 🗓️ 일정 수정 폼에 날짜(date) 입력칸 추가: 일회성 일정은 기존 날짜 키에서 제거 후 새 날짜 키로 이동(다른 필드 보존·중복 금지), 매주·매월·매년 반복은 요일·월일 규칙을, 기간 일정은 기간을 같은 일수만큼 안전하게 이동 -->
 <!-- v97 · 2026-12-22 · Supabase 전송량(egress) 절약: 자동 동기화 2분 주기 + 화면 보일 때만 + 감상 사진 등 대용량 키(cultureLogs)는 sbrev 변경 표시를 보고 바뀐 것만 개별 수신. 수동 ☁️·처음 여는 기기는 전체 동기화 -->
 <html lang="ko" data-wide>
@@ -365,6 +365,15 @@
   .tt-grade { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.22; }
   .tt-rest { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.22; }
   .tt-extra { font-size: 9px; font-weight: 700; line-height: 1.15; white-space: nowrap; opacity: .88; margin-top: 1px; }
+  /* ?v=106 · 칸 안 시간 한 줄(예: 10:00~11:00) — 1시간 이상 블록에만 표시, 제목 아래 작고 연하게 */
+  .tt-time { font-size: 8.5px; font-weight: 700; line-height: 1.1; white-space: nowrap; overflow: hidden; opacity: .76; margin-top: 1px; letter-spacing: -0.2px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  /* ?v=106 · 1시간 칸에서 제목 3줄 + 시간이 넘칠 때만 자동으로 살짝 조여(tt-tight) 잘림 없이 유지 */
+  .tt-tight .tt-ev-in { padding-top: 0; padding-bottom: 0; }
+  .tt-tight .tt-title { font-size: 10px; line-height: 1.1; }
+  .tt-tight .tt-grade, .tt-tight .tt-rest { line-height: 1.1; }
+  .tt-tight .tt-time { font-size: 8px; line-height: 1.05; margin-top: 0; }
+  /* 조여도 넘치는 아주 긴 제목(다른 기기 폰트 차이 등)은 시간 줄을 숨겨 제목 잘림 0 */
+  .tt-notime .tt-time { display: none; }
   .tt-ev:active { filter: brightness(0.97); }
 
   /* 시간표 셀 상세 · 메모 팝업 */
@@ -4395,12 +4404,14 @@ function renderTimetableGrid() {
         const blockH = span * TT_SLOT_H;
         // 셀 안에는 짧은 제목만 — 메모·주소·전화번호 등은 셀을 누르면 뜨는 상세 팝업에서 전체 표시 (?v=105)
         const detIdx = (window._ttDetailList = window._ttDetailList || []).push({ ...ev, pal, slotSpan: span }) - 1;
-        const exactTimeTag = (ev.s % 30 !== 0 || ev.e % 30 !== 0) ? `<div class="tt-extra">${escapeHtml(minToTime(ev.s) + '-' + minToTime(ev.e))}</div>` : '';
-        const startTag = ev.startTag ? `<div class="tt-extra">${escapeHtml(ev.startTag)}</div>` : '';
+        // ?v=106 · 칸 안 시간 한 줄: 1시간 이상(span≥2, 높이≥44px)일 때만 — 30분 칸(22px)은 제목만 깔끔히
+        const timeTag = span >= 2 ? `<div class="tt-time">${escapeHtml(minToTime(ev.s) + '~' + minToTime(ev.e))}</div>` : '';
+        // 개강 태그는 1.5시간 이상(≥66px)에서만 시간 줄과 함께 표시(1시간 칸은 시간 줄 우선, 개강일은 팝업에 그대로)
+        const startTag = ev.startTag && span >= 3 ? `<div class="tt-extra">${escapeHtml(ev.startTag)}</div>` : '';
         tds.push(`<td rowspan="${span}" class="tt-ev" data-tt-ev="${detIdx}" role="button" tabindex="0" aria-label="${escapeHtml(ev.title)} 자세히 보기" style="height:${blockH}px; max-height:${blockH}px; background:${pal.bg}; border:1px dashed ${pal.bd}; color:${pal.tx};">
           <div class="tt-ev-in" style="height:${blockH - 2}px;">
             ${ttTitleHtml(ev.title)}
-            ${exactTimeTag}
+            ${timeTag}
             ${startTag}
           </div>
         </td>`);
@@ -4430,6 +4441,15 @@ function renderTimetableGrid() {
     </table>
     ${weeklyExtra}`;
   renderReportWeekNav();
+  // ?v=106 · 내용(제목+시간)이 칸 높이를 넘치는 블록은 제목을 살짝 조여 넘침 0 (1시간 칸 3줄 제목 대응)
+  ttEl.querySelectorAll('td.tt-ev').forEach(td => {
+    const inner = td.querySelector('.tt-ev-in');
+    if (!inner) return;
+    if (inner.scrollHeight > inner.clientHeight + 0.5) {
+      td.classList.add('tt-tight');
+      if (inner.scrollHeight > inner.clientHeight + 0.5) td.classList.add('tt-notime');
+    }
+  });
   ttEl.querySelectorAll('[data-tt-ev]').forEach(td => {
     const openDetail = () => {
       const ev = (window._ttDetailList || [])[Number(td.dataset.ttEv)];
