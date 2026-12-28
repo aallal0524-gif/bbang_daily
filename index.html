@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v107 · 2026-12-29 · 🥗 식단 요약에 탄·단·지 3칸 지표(진행 바·초과/달성 색)·탄·단·지 열량 비율 바 추가, 목표 탄수화물 220g·지방 60g 편집, 월간 일평균 탄·단·지 스트립 추가(DB 값 변경 없음·기존 healthGoal 하위호환) -->
 <!-- v106 · 2026-12-26 · 🗓️ 시간표 칸 안에 시작~종료 시간 한 줄 추가(1시간 이상 블록만, 30분 칸은 제목만)·고정 높이 22px/44px·2줄 중앙정렬·상세/메모 팝업 유지 -->
 <!-- v103 · 2026-12-24 · 🗓️ 일정 수정 폼에 날짜(date) 입력칸 추가: 일회성 일정은 기존 날짜 키에서 제거 후 새 날짜 키로 이동(다른 필드 보존·중복 금지), 매주·매월·매년 반복은 요일·월일 규칙을, 기간 일정은 기간을 같은 일수만큼 안전하게 이동 -->
 <!-- v97 · 2026-12-22 · Supabase 전송량(egress) 절약: 자동 동기화 2분 주기 + 화면 보일 때만 + 감상 사진 등 대용량 키(cultureLogs)는 sbrev 변경 표시를 보고 바뀐 것만 개별 수신. 수동 ☁️·처음 여는 기기는 전체 동기화 -->
@@ -1465,6 +1466,19 @@
   .hm-stat b { display: block; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 800; color: var(--accent-text); line-height: 1.25; white-space: nowrap; }
   .hm-stat b small { font-size: 9px; font-weight: 700; margin-left: 1px; color: var(--text-sub); }
   .hm-stat span { display: block; font-size: 9.5px; line-height: 1.25; font-weight: 700; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* ?v=107 · 월간 일평균 탄·단·지 미니 스트립 */
+  .hm-macro-cap { margin-top: 7px; font-size: 9.5px; font-weight: 800; color: var(--text-sub); letter-spacing: -0.1px; }
+  .hm-macro-strip { display: flex; gap: 4px; margin-top: 3px; }
+  .hm-macro-pill { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 3px; padding: 4px 3px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font-size: 9.5px; font-weight: 700; color: var(--text-sub); line-height: 1.2; white-space: nowrap; overflow: hidden; }
+  .hm-macro-pill b { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+  .hm-macro-pill.carb b { color: #a4621d; }
+  .hm-macro-pill.prot b { color: #1f6aa5; }
+  .hm-macro-pill.fat b { color: #6a55a3; }
+  @media (prefers-color-scheme: dark) {
+    .hm-macro-pill.carb b { color: #f3bd7d; }
+    .hm-macro-pill.prot b { color: #8cc8f2; }
+    .hm-macro-pill.fat b { color: #c3b2ea; }
+  }
   .hm-day-sec { display: flex; align-items: center; gap: 8px; margin: 16px 2px 8px; font-size: 13px; font-weight: 800; color: var(--accent-text); letter-spacing: -0.3px; }
   .hm-day-sec::after { content: ''; flex: 1; height: 1px; background: var(--border); }
   #hmDayPanel { scroll-margin-top: 8px; }
@@ -1555,11 +1569,44 @@
   .kcal-num span { font-size: 12px; font-weight: 700; color: var(--text-sub); margin-left: 2px; }
   .kcal-remain { font-size: 11.5px; font-weight: 800; color: var(--text-sub); background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
   .kcal-remain.over { background: var(--rose-soft); color: var(--rose); border-color: rgba(244, 63, 94, 0.35); }
-  .macro-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
-  .macro-badge { font-size: 11px; font-weight: 700; color: var(--text-sub); background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 9px; white-space: nowrap; }
-  .macro-badge b { color: var(--text); font-weight: 800; }
-  .macro-badge.prot.done { background: var(--green-soft); border-color: rgba(16, 185, 129, 0.4); color: var(--green); }
-  .macro-badge.prot.done b { color: var(--green); }
+  /* ?v=107 · 탄·단·지 3칸 지표 카드 + 열량 비율 바 */
+  .macro-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+  .macro-card { min-width: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 7px 7px 6px; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+  .macro-card.carb { --mc-a: #f7c98b; --mc-b: #eda85c; --mc-text: #a4621d; }
+  .macro-card.prot { --mc-a: #9ad0f5; --mc-b: #5aa9e6; --mc-text: #1f6aa5; }
+  .macro-card.fat { --mc-a: #c9b9ea; --mc-b: #9d88d3; --mc-text: #6a55a3; }
+  .macro-card.over { --mc-a: #f3a5a5; --mc-b: #e07a7a; --mc-text: #b84a4a; }
+  .macro-card.prot.done { --mc-a: #86d3a8; --mc-b: #58b07b; --mc-text: #2c7a52; }
+  .mc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 3px; min-width: 0; }
+  .mc-name { font-size: 10px; font-weight: 800; color: var(--text-sub); letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .mc-pct { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 800; color: var(--mc-text); white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .mc-val { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 800; color: var(--text); line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mc-val span { font-size: 9.5px; font-weight: 700; color: var(--text-sub); margin-left: 1px; }
+  .mc-bar { height: 5px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
+  .mc-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--mc-a), var(--mc-b)); transition: width 0.35s ease; }
+  .mc-sub { font-size: 9.5px; font-weight: 700; color: var(--mc-text); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .macro-ratio { margin-top: 10px; }
+  .macro-ratio-bar { display: flex; height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+  .mr-seg { display: block; height: 100%; }
+  .mr-seg.carb { background: #eda85c; }
+  .mr-seg.prot { background: #5aa9e6; }
+  .mr-seg.fat { background: #9d88d3; }
+  .macro-ratio-legend { margin-top: 5px; font-size: 10.5px; font-weight: 700; color: var(--text-sub); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .macro-ratio-legend b { font-weight: 800; }
+  .macro-ratio-legend b.carb { color: #a4621d; }
+  .macro-ratio-legend b.prot { color: #1f6aa5; }
+  .macro-ratio-legend b.fat { color: #6a55a3; }
+  .macro-ratio-legend.muted { font-weight: 600; }
+  @media (prefers-color-scheme: dark) {
+    .macro-card.carb { --mc-text: #f3bd7d; }
+    .macro-card.prot { --mc-text: #8cc8f2; }
+    .macro-card.fat { --mc-text: #c3b2ea; }
+    .macro-card.over { --mc-text: #f2a3a3; }
+    .macro-card.prot.done { --mc-text: #86d3a8; }
+    .macro-ratio-legend b.carb { color: #f3bd7d; }
+    .macro-ratio-legend b.prot { color: #8cc8f2; }
+    .macro-ratio-legend b.fat { color: #c3b2ea; }
+  }
   .ml-burn-line { margin-top: 9px; font-size: 11.5px; font-weight: 600; color: var(--text-sub); line-height: 1.5; }
   .ml-burn-line b { color: var(--text); font-weight: 800; }
   .ml-pending-line { margin-top: 8px; font-size: 11.5px; font-weight: 700; color: var(--amber); background: var(--amber-soft); border-radius: 10px; padding: 6px 9px; line-height: 1.45; }
@@ -2254,6 +2301,10 @@
           <div class="row-2">
             <label class="field-mini"><span>목표 칼로리 (kcal)</span><input class="input" type="number" id="mlGoalKcalInput" inputmode="numeric" min="500" max="10000" step="50"></label>
             <label class="field-mini"><span>목표 단백질 (g)</span><input class="input" type="number" id="mlGoalProteinInput" inputmode="numeric" min="10" max="1000" step="5"></label>
+          </div>
+          <div class="row-2">
+            <label class="field-mini"><span>목표 탄수화물 (g)</span><input class="input" type="number" id="mlGoalCarbInput" inputmode="numeric" min="0" max="2000" step="5"></label>
+            <label class="field-mini"><span>목표 지방 (g)</span><input class="input" type="number" id="mlGoalFatInput" inputmode="numeric" min="0" max="1000" step="5"></label>
           </div>
           <div class="row-2">
             <label class="field-mini"><span>하루 운동 목표 (분)</span><input class="input" type="number" id="mlGoalWorkoutInput" inputmode="numeric" min="0" max="600" step="5"></label>
@@ -6606,6 +6657,8 @@ function saveCulEntry() {
 const DEFAULT_HEALTH_GOAL = {
   targetKcal: 1950,
   targetProtein: 130,
+  targetCarb: 220,   // ?v=107 · 220*4 + 130*4 + 60*9 = 1,940 kcal ≈ 1,950
+  targetFat: 60,
   workoutMin: 60,
   startWeight: 89,
   currentWeight: 89,
@@ -6716,6 +6769,8 @@ function saveHealthGoal(g) {
   const clean = {
     targetKcal: Math.round(hgNum(g.targetKcal, DEFAULT_HEALTH_GOAL.targetKcal)),
     targetProtein: Math.round(hgNum(g.targetProtein, DEFAULT_HEALTH_GOAL.targetProtein)),
+    targetCarb: Math.max(0, Math.round(hgNum(g.targetCarb, DEFAULT_HEALTH_GOAL.targetCarb))),
+    targetFat: Math.max(0, Math.round(hgNum(g.targetFat, DEFAULT_HEALTH_GOAL.targetFat))),
     workoutMin: Math.max(0, Math.round(hgNum(g.workoutMin, DEFAULT_HEALTH_GOAL.workoutMin))),
     startWeight: Math.round(hgNum(g.startWeight, DEFAULT_HEALTH_GOAL.startWeight) * 10) / 10,
     currentWeight: Math.round(hgNum(g.currentWeight, DEFAULT_HEALTH_GOAL.currentWeight) * 10) / 10,
@@ -7195,12 +7250,36 @@ function mealItemHtml(m) {
     </div>
   </div>`;
 }
+// ?v=107 · 탄·단·지 지표 카드 1칸(진행 바·남은/초과). 단백질은 ≥100% 달성 시 초록, 탄·지방은 >100% 초과 시 코랄.
+function macroCardHtml(kind, emoji, label, actual, target) {
+  const a = Math.round(actual);
+  const hasT = target > 0;
+  const pctRaw = hasT ? Math.round((actual / target) * 100) : 0;
+  const over = hasT && actual > target;
+  const done = kind === 'prot' && hasT && actual >= target;
+  const state = done ? ' done' : (over ? ' over' : '');
+  const w = hasT ? Math.min(100, pctRaw) : 0;
+  let sub;
+  if (!hasT) sub = '목표 없음';
+  else if (done) sub = '달성 ✓';
+  else if (over) sub = `${Math.round(actual - target)}g 초과`;
+  else sub = `남은 ${Math.round(target - actual)}g`;
+  const pctTxt = hasT ? `${pctRaw}%` : '—';
+  return `<div class="macro-card ${kind}${state}">
+    <div class="mc-top"><span class="mc-name">${emoji} ${label}</span><span class="mc-pct">${pctTxt}</span></div>
+    <div class="mc-val"><b>${a.toLocaleString()}</b><span> / ${hasT ? target.toLocaleString() + 'g' : '—'}</span></div>
+    <div class="mc-bar"><div class="mc-bar-fill" style="width:${w}%"></div></div>
+    <div class="mc-sub">${sub}</div>
+  </div>`;
+}
 function renderMeals() {
   const all = getMeals();
   const dayMeals = all.filter(m => m.date === _mlDate);
   const goal = getHealthGoal();
   const target = Number(goal.targetKcal) || 0;
   const protTarget = Number(goal.targetProtein) || 0;
+  const carbTarget = Number(goal.targetCarb) || 0;
+  const fatTarget = Number(goal.targetFat) || 0;
   let totalKcal = 0, carb = 0, protein = 0, fat = 0, pending = 0;
   dayMeals.forEach(m => {
     const k = mealKcalOf(m);
@@ -7213,21 +7292,49 @@ function renderMeals() {
   const burn = workoutSum(getWorkouts().filter(w => w.date === _mlDate)).kcal;
   const pct = target > 0 ? Math.min(100, Math.round((totalKcal / target) * 100)) : 0;
   const over = totalKcal > target;
-  const protPct = protTarget > 0 ? Math.round((protein / protTarget) * 100) : 0;
+  // ?v=107 · 탄·단·지 열량 비율 (4·4·9 kcal/g) — 반올림 합이 100이 되도록 가장 큰 값에서 보정
+  const carbKcal = carb * 4, protKcal = protein * 4, fatKcal = fat * 9;
+  const macroKcal = carbKcal + protKcal + fatKcal;
+  let ratioCarb = 0, ratioProt = 0, ratioFat = 0;
+  if (macroKcal > 0) {
+    ratioCarb = Math.round(carbKcal / macroKcal * 100);
+    ratioProt = Math.round(protKcal / macroKcal * 100);
+    ratioFat = Math.round(fatKcal / macroKcal * 100);
+    const diff = 100 - (ratioCarb + ratioProt + ratioFat);
+    if (diff !== 0) {
+      if (ratioCarb >= ratioProt && ratioCarb >= ratioFat) ratioCarb += diff;
+      else if (ratioProt >= ratioFat) ratioProt += diff;
+      else ratioFat += diff;
+    }
+  }
   const sumEl = document.getElementById('mlSummary');
   if (sumEl) {
     const remain = target - totalKcal;
+    const ratioHtml = macroKcal > 0
+      ? `<div class="macro-ratio">
+          <div class="macro-ratio-bar" role="img" aria-label="탄수화물 ${ratioCarb}%, 단백질 ${ratioProt}%, 지방 ${ratioFat}%">
+            <span class="mr-seg carb" style="width:${ratioCarb}%"></span>
+            <span class="mr-seg prot" style="width:${ratioProt}%"></span>
+            <span class="mr-seg fat" style="width:${ratioFat}%"></span>
+          </div>
+          <div class="macro-ratio-legend">열량 비율 · <b class="carb">탄 ${ratioCarb}%</b> · <b class="prot">단 ${ratioProt}%</b> · <b class="fat">지 ${ratioFat}%</b></div>
+        </div>`
+      : `<div class="macro-ratio">
+          <div class="macro-ratio-bar" aria-hidden="true"></div>
+          <div class="macro-ratio-legend muted">열량 비율 · 기록 없음</div>
+        </div>`;
     sumEl.innerHTML = `
       <div class="kcal-row">
         <div class="kcal-num"><b>${totalKcal.toLocaleString()}</b><span> / ${target.toLocaleString()} kcal</span></div>
         <div class="kcal-remain ${over ? 'over' : ''}">${over ? `${Math.abs(remain).toLocaleString()} kcal 초과` : `남은 ${remain.toLocaleString()} kcal`}</div>
       </div>
       <div class="goal-bar"><div class="goal-bar-fill meal ${over ? 'over' : ''}" style="width:${pct}%"></div></div>
-      <div class="macro-badges">
-        <span class="macro-badge">🍚 탄수화물 <b>${Math.round(carb)}g</b></span>
-        <span class="macro-badge prot ${protTarget > 0 && protein >= protTarget ? 'done' : ''}">🥩 단백질 <b>${Math.round(protein)}${protTarget > 0 ? ' / ' + protTarget : ''}g</b>${protTarget > 0 ? ` · ${protPct}%` : ''}</span>
-        <span class="macro-badge">🥑 지방 <b>${Math.round(fat)}g</b></span>
+      <div class="macro-cards">
+        ${macroCardHtml('carb', '🍚', '탄수화물', carb, carbTarget)}
+        ${macroCardHtml('prot', '🥩', '단백질', protein, protTarget)}
+        ${macroCardHtml('fat', '🥑', '지방', fat, fatTarget)}
       </div>
+      ${ratioHtml}
       ${pending ? `<div class="ml-pending-line">⏳ 계산 대기 ${pending}개 <span>· 채팅으로 보내 주시면 피클이 칼로리·탄단지를 채워 드려요</span></div>` : ''}
       <div class="ml-burn-line">🔥 이날 운동 소모 <b>${burn.toLocaleString()} kcal</b> · 순 섭취 ≈ <b>${(totalKcal - burn).toLocaleString()} kcal</b>${pending ? ' (계산 대기 제외)' : ''}</div>`;
   }
@@ -7352,6 +7459,8 @@ function openMlGoalForm() {
   const g = getHealthGoal();
   document.getElementById('mlGoalKcalInput').value = String(g.targetKcal);
   document.getElementById('mlGoalProteinInput').value = String(g.targetProtein);
+  document.getElementById('mlGoalCarbInput').value = String(g.targetCarb);
+  document.getElementById('mlGoalFatInput').value = String(g.targetFat);
   document.getElementById('mlGoalWorkoutInput').value = String(g.workoutMin);
   document.getElementById('mlGoalWeightInput').value = String(g.targetWeight);
   form.classList.remove('hidden');
@@ -7366,16 +7475,23 @@ function closeMlGoalForm() {
 function saveMlGoalForm() {
   const kEl = document.getElementById('mlGoalKcalInput');
   const pEl = document.getElementById('mlGoalProteinInput');
+  const cEl = document.getElementById('mlGoalCarbInput');
+  const fEl = document.getElementById('mlGoalFatInput');
   const wEl = document.getElementById('mlGoalWorkoutInput');
   const twEl = document.getElementById('mlGoalWeightInput');
   const k = Number(kEl.value), p = Number(pEl.value), wm = Number(wEl.value), tw = Number(twEl.value);
+  const c = Number(cEl.value), f = Number(fEl.value);
   if (!kEl.value.trim() || isNaN(k) || k < 500 || k > 10000) { flashInput(kEl); return; }
   if (!pEl.value.trim() || isNaN(p) || p < 10 || p > 1000) { flashInput(pEl); return; }
+  if (cEl.value.trim() === '' || isNaN(c) || c < 0 || c > 2000) { flashInput(cEl); return; }
+  if (fEl.value.trim() === '' || isNaN(f) || f < 0 || f > 1000) { flashInput(fEl); return; }
   if (wEl.value.trim() === '' || isNaN(wm) || wm < 0 || wm > 600) { flashInput(wEl); return; }
   if (!twEl.value.trim() || isNaN(tw) || tw < 20 || tw > 300) { flashInput(twEl); return; }
   const g = getHealthGoal();
   g.targetKcal = Math.round(k);
   g.targetProtein = Math.round(p);
+  g.targetCarb = Math.round(c);
+  g.targetFat = Math.round(f);
   g.workoutMin = Math.round(wm);
   g.targetWeight = Math.round(tw * 10) / 10;
   saveHealthGoal(g);
@@ -7466,10 +7582,10 @@ function hmBuildHtml() {
     wkMin += Number(w.minutes) || 0;
     wkKcal += Number(w.kcal) || 0;
   });
-  let mlKcal = 0, mlProt = 0;
+  let mlKcal = 0, mlProt = 0, mlCarb = 0, mlFat = 0;
   allMl.forEach(x => {
     const ds = x.date;
-    if (!mlByDay[ds]) mlByDay[ds] = { count: 0, kcal: 0, protein: 0, pending: 0 };
+    if (!mlByDay[ds]) mlByDay[ds] = { count: 0, kcal: 0, protein: 0, carb: 0, fat: 0, pending: 0 };
     const cell = mlByDay[ds];
     cell.count++;
     const k = mealKcalOf(x);
@@ -7478,11 +7594,19 @@ function hmBuildHtml() {
     const p = mealNumOr0(x.protein);
     cell.protein += p;
     mlProt += p;
+    const c = mealNumOr0(x.carb);
+    cell.carb += c;
+    mlCarb += c;
+    const f = mealNumOr0(x.fat);
+    cell.fat += f;
+    mlFat += f;
   });
   const wkDays = Object.keys(wkByDay).length;
   const mlDays = Object.keys(mlByDay).length;
   const avgKcal = mlDays ? Math.round(mlKcal / mlDays) : 0;
   const avgProt = mlDays ? Math.round(mlProt / mlDays) : 0;
+  const avgCarb = mlDays ? Math.round(mlCarb / mlDays) : 0;
+  const avgFat = mlDays ? Math.round(mlFat / mlDays) : 0;
 
   const navHtml = `<div class="hm-month-nav">
     <button type="button" class="icon-btn" data-hm-nav="prev" aria-label="이전 달">‹</button>
@@ -7535,6 +7659,12 @@ function hmBuildHtml() {
       <div class="hm-stat"><b>${mlKcal.toLocaleString()}<small>kcal</small></b><span>총 섭취</span></div>
       <div class="hm-stat"><b>${avgKcal.toLocaleString()}<small>kcal</small></b><span>일평균</span></div>
       <div class="hm-stat"><b>${avgProt.toLocaleString()}<small>g</small></b><span>단백질</span></div>
+    </div>
+    <div class="hm-macro-cap">일평균 탄·단·지</div>
+    <div class="hm-macro-strip" aria-label="일평균 탄수화물 ${avgCarb}g, 단백질 ${avgProt}g, 지방 ${avgFat}g">
+      <span class="hm-macro-pill carb">🍚 탄수화물 <b>${avgCarb.toLocaleString()}g</b></span>
+      <span class="hm-macro-pill prot">🥩 단백질 <b>${avgProt.toLocaleString()}g</b></span>
+      <span class="hm-macro-pill fat">🥑 지방 <b>${avgFat.toLocaleString()}g</b></span>
     </div>
   </div>`;
 
