@@ -2654,6 +2654,84 @@ function _isRecentDailyWrite(localKey) {
   return at > 0 && Date.now() - at < 20000;
 }
 
+// ---------- 저장 실패 복구 큐 (?v=108) ----------
+// 휴대폰에서 할 일을 체크하고 바로 다른 앱으로 전환하거나 화면이 잠기면 그 POST가 중단·실패할 수 있는데,
+// 예전에는 재시도가 없어서 잠시 뒤 자동 동기화가 서버의 옛 값으로 덮어써 '체크가 저절로 풀리는' 일이 있었다.
+// 아직 서버에 못 올린 키를 pending에 남겨 두고 → 동기화가 덮어쓰지 않게 하고 → 실패하면 다시 올린다.
+const SB_PENDING_SET = '__sbPendingSet_daily';
+const SB_PENDING_DEL = '__sbPendingDel_daily';
+let _flushRunning = false;
+let _flushTimer = null;
+let _flushRetryDelay = 2000;
+function sbGetPending(storeKey) {
+  try { const o = JSON.parse(localStorage.getItem(storeKey) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+}
+function sbSavePending(storeKey, map) {
+  try { localStorage.setItem(storeKey, JSON.stringify(map)); } catch (e) {}
+}
+function sbPendingHas(localKey) {
+  return !!sbGetPending(SB_PENDING_SET)[localKey] || !!sbGetPending(SB_PENDING_DEL)[localKey];
+}
+function sbPendingCount() {
+  const a = sbGetPending(SB_PENDING_SET), b = sbGetPending(SB_PENDING_DEL);
+  return Object.keys(a).filter(k => a[k]).length + Object.keys(b).filter(k => b[k]).length;
+}
+function sbMarkPending(kind, localKey) {
+  const storeKey = kind === 'set' ? SB_PENDING_SET : SB_PENDING_DEL;
+  const otherKey = kind === 'set' ? SB_PENDING_DEL : SB_PENDING_SET;
+  const other = sbGetPending(otherKey);
+  if (other[localKey]) { delete other[localKey]; sbSavePending(otherKey, other); }
+  const map = sbGetPending(storeKey);
+  map[localKey] = Date.now();
+  sbSavePending(storeKey, map);
+}
+function sbScheduleFlush(delay) {
+  if (_flushTimer) return;
+  _flushTimer = setTimeout(() => { _flushTimer = null; flushPendingWrites(); }, Math.max(0, delay || 0));
+}
+async function flushPendingWrites() {
+  if (_flushRunning) return;
+  if (!sbPendingCount()) return;
+  _flushRunning = true;
+  let failed = false;
+  try {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      failed = true;
+    } else {
+      const dels = sbGetPending(SB_PENDING_DEL);
+      for (const lk of Object.keys(dels)) {
+        if (!dels[lk]) continue;
+        if (localStorage.getItem(DAILY_PREFIX + lk) !== null) { // 이미 다시 저장된 키면 삭제는 취소
+          const cur = sbGetPending(SB_PENDING_DEL); delete cur[lk]; sbSavePending(SB_PENDING_DEL, cur); continue;
+        }
+        const ok = await sbDeleteKey(lk);
+        if (ok) { const cur = sbGetPending(SB_PENDING_DEL); if (cur[lk]) { delete cur[lk]; sbSavePending(SB_PENDING_DEL, cur); } }
+        else failed = true;
+      }
+      const sets = sbGetPending(SB_PENDING_SET);
+      for (const lk of Object.keys(sets)) {
+        if (!sets[lk]) continue;
+        const raw = localStorage.getItem(DAILY_PREFIX + lk);
+        if (raw === null) { const cur = sbGetPending(SB_PENDING_SET); delete cur[lk]; sbSavePending(SB_PENDING_SET, cur); continue; }
+        const ok = await sbUpsertRaw(lk, raw);
+        if (ok) {
+          const cur = sbGetPending(SB_PENDING_SET);
+          // 올리는 동안 값이 또 바뀌었으면 pending을 남겨 두고 다음 차례에 최신값을 올린다
+          if (cur[lk] && localStorage.getItem(DAILY_PREFIX + lk) === raw) { delete cur[lk]; sbSavePending(SB_PENDING_SET, cur); }
+        } else failed = true;
+      }
+    }
+  } finally {
+    _flushRunning = false;
+  }
+  if (sbPendingCount() > 0) {
+    if (failed) { sbScheduleFlush(_flushRetryDelay); _flushRetryDelay = Math.min(_flushRetryDelay * 2, 30000); }
+    else { _flushRetryDelay = 2000; sbScheduleFlush(50); } // 올리는 동안 새로 바뀐 값이 남았으면 바로 이어서
+  } else {
+    _flushRetryDelay = 2000;
+  }
+}
+
 function sbDailyOrFilter(includeRev) {
   const parts = ['k.like.daily:*', 'k.like.cls:*', 'k.like.stu:*'];
   if (includeRev) parts.push(`k.like.${SB_REV_PREFIX}*`);
@@ -2718,7 +2796,7 @@ async function sbRefreshHeavyKey(fullKey, cooldownMs = 60000) {
     if (!r || typeof r.k !== 'string' || !r.k.startsWith(DAILY_PREFIX)) return 0;
     const lk = r.k.slice(DAILY_PREFIX.length);
     const raw = (typeof r.v === 'string') ? r.v : JSON.stringify(r.v);
-    if (_isRecentDailyWrite(lk)) return 0;
+    if (_isRecentDailyWrite(lk) || sbPendingHas(lk)) return 0;
     if (localStorage.getItem(DAILY_PREFIX + lk) !== raw) {
       localStorage.setItem(DAILY_PREFIX + lk, raw);
       const heavy = sbGetHeavyKeys(); if (raw.length >= SB_HEAVY_CHARS) heavy.add(r.k); else heavy.delete(r.k); sbSaveHeavyKeys(heavy);
@@ -2738,20 +2816,24 @@ async function sbUpsertRaw(key, rawVal) {
     const res = await fetch(SB_URL, {
       method: 'POST',
       headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify([{ k: DAILY_PREFIX + key, v: rawVal }])
+      body: JSON.stringify([{ k: DAILY_PREFIX + key, v: rawVal }]),
+      keepalive: String(rawVal).length < 60000 // 앱 전환·화면 잠금으로 페이지가 숨겨져도 요청이 끊기지 않게
     });
     setSyncBadge(res.ok ? '☁️' : '⚠️');
-  } catch (e) { setSyncBadge('⚠️'); }
+    return !!res.ok;
+  } catch (e) { setSyncBadge('⚠️'); return false; }
 }
 async function sbDeleteKey(key) {
   try {
     setSyncBadge('🔄');
     const res = await fetch(`${SB_URL}?k=eq.${encodeURIComponent(DAILY_PREFIX + key)}`, {
       method: 'DELETE',
-      headers: { 'apikey': SB_KEY }
+      headers: { 'apikey': SB_KEY },
+      keepalive: true
     });
     setSyncBadge(res.ok ? '☁️' : '⚠️');
-  } catch (e) { setSyncBadge('⚠️'); }
+    return !!res.ok;
+  } catch (e) { setSyncBadge('⚠️'); return false; }
 }
 let _syncInFlight = false;
 async function syncFromCloud(skipRender, opts = {}) {
@@ -2796,7 +2878,7 @@ async function syncFromCloud(skipRender, opts = {}) {
       const raw = (typeof r.v === 'string') ? r.v : JSON.stringify(r.v);
       if (raw.length >= SB_HEAVY_CHARS) heavy.add(r.k); else heavy.delete(r.k);
       remoteKeys.add(localKey);
-      if (_isRecentDailyWrite(localKey)) continue; // 방금 이 기기에서 저장한 값은 서버 응답보다 우선
+      if (_isRecentDailyWrite(localKey) || sbPendingHas(localKey)) continue; // 방금 이 기기에서 저장한 값·아직 못 올린 값은 서버 응답보다 우선
       localStorage.setItem(DAILY_PREFIX + localKey, raw);
       gotDaily.add(r.k);
     }
@@ -2827,7 +2909,7 @@ async function syncFromCloud(skipRender, opts = {}) {
         const k = localStorage.key(i);
         if (k && k.startsWith(DAILY_PREFIX)) {
           const lk = k.slice(DAILY_PREFIX.length);
-          if (!remoteKeys.has(lk) && !_isRecentDailyWrite(lk)) localStorage.removeItem(k);
+          if (!remoteKeys.has(lk) && !_isRecentDailyWrite(lk) && !sbPendingHas(lk)) localStorage.removeItem(k);
         }
       }
     }
@@ -2840,11 +2922,11 @@ async function syncFromCloud(skipRender, opts = {}) {
       revChanged.forEach((rev, fullKey) => {
         if (gotDaily.has(fullKey)) { revMap[fullKey] = rev; return; }
         const lk = fullKey.slice(DAILY_PREFIX.length);
-        if (!_isRecentDailyWrite(lk)) need.set(fullKey, rev);
+        if (!_isRecentDailyWrite(lk) && !sbPendingHas(lk)) need.set(fullKey, rev);
       });
       if (dailyKeySet) {
         dailyKeySet.forEach(fullKey => {
-          if (heavy.has(fullKey) && !need.has(fullKey) && localStorage.getItem(fullKey) === null) need.set(fullKey, String(revMap[fullKey] || ''));
+          if (heavy.has(fullKey) && !need.has(fullKey) && localStorage.getItem(fullKey) === null && !sbPendingHas(fullKey.slice(DAILY_PREFIX.length))) need.set(fullKey, String(revMap[fullKey] || ''));
         });
       }
       if (need.size) {
@@ -2857,7 +2939,7 @@ async function syncFromCloud(skipRender, opts = {}) {
             const lk = r.k.slice(DAILY_PREFIX.length);
             const raw = (typeof r.v === 'string') ? r.v : JSON.stringify(r.v);
             if (raw.length >= SB_HEAVY_CHARS) heavy.add(r.k); else heavy.delete(r.k);
-            if (_isRecentDailyWrite(lk)) continue;
+            if (_isRecentDailyWrite(lk) || sbPendingHas(lk)) continue;
             localStorage.setItem(DAILY_PREFIX + lk, raw);
             gotDaily.add(r.k);
           }
@@ -2872,6 +2954,7 @@ async function syncFromCloud(skipRender, opts = {}) {
     sbSaveHeavyKeys(heavy);
     sbSaveRevMap(revMap);
     setSyncBadge('☁️');
+    sbScheduleFlush(0); // 아직 못 올린 로컬 변경이 있으면 이어서 올린다
     if (!skipRender) renderAll();
     _syncInFlight = false;
     return true;
@@ -2889,14 +2972,17 @@ function lsGet(k, fallback = null) {
 }
 function lsSet(k, v) {
   const raw = JSON.stringify(v);
-  localStorage.setItem(DAILY_PREFIX + k, raw);
+  try { localStorage.setItem(DAILY_PREFIX + k, raw); } catch (e) {}
   _localWriteAt.set(k, Date.now());
-  sbUpsertRaw(k, raw);
+  sbMarkPending('set', k);
+  sbScheduleFlush(0);
   sbTouchHeavyRev(k, raw);
 }
 function lsDel(k) {
-  localStorage.removeItem(DAILY_PREFIX + k);
-  sbDeleteKey(k);
+  try { localStorage.removeItem(DAILY_PREFIX + k); } catch (e) {}
+  _localWriteAt.set(k, Date.now());
+  sbMarkPending('del', k);
+  sbScheduleFlush(0);
 }
 
 function getClassesForDate(dateStr, includeSkipped = false) {
@@ -4801,6 +4887,17 @@ function carryOverPastTodos() {
   if (moved.length) {
     saveTodos(tStr, [...moved, ...todayList]);
   }
+}
+
+// 자정을 넘겨 페이지를 계속 열어 두었을 때 (?v=108) — '오늘'을 보고 있었다면 새 날짜로 따라가고 이월도 다시 돌린다.
+let _todayBoot = todayStr();
+function syncTodayRollover() {
+  const t = todayStr();
+  if (t === _todayBoot) return false;
+  const wasViewingToday = (selectedDate === _todayBoot);
+  _todayBoot = t;
+  if (wasViewingToday) selectedDate = t;
+  return true;
 }
 
 function renderAll() {
@@ -8175,15 +8272,31 @@ document.getElementById('calJumpTodayBtn').addEventListener('click', () => {
 });
 
 document.getElementById('syncBtn').addEventListener('click', () => syncFromCloud(undefined, { full: true }));
+window.addEventListener('online', () => sbScheduleFlush(0)); // 오프라인이었다가 돌아오면 못 올린 변경부터 올린다
 (async function boot() {
   setSchedTimeDropdowns('', '');
   renderAll();
   await syncFromCloud();
   carryOverPastTodos();
   renderAll();
+  sbScheduleFlush(0); // 지난번에 못 올린 변경(예: 앱 전환으로 끊긴 체크)이 있으면 바로 다시 올린다
   // 전송량 절약: 숨긴(백그라운드) 동안은 쉬고, 화면이 보일 때만 2분마다 동기화
-  setInterval(() => { if (!document.hidden) syncFromCloud(culInlineBusy()); }, SB_POLL_MS);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - _sbLastSyncAt >= SB_VISIBLE_COOLDOWN_MS) syncFromCloud(culInlineBusy()); });
+  setInterval(async () => {
+    if (document.hidden) return;
+    const rolled = syncTodayRollover();
+    await syncFromCloud(culInlineBusy());
+    if (rolled) { carryOverPastTodos(); renderAll(); }
+  }, SB_POLL_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    const rolled = syncTodayRollover();
+    sbScheduleFlush(0);
+    if (Date.now() - _sbLastSyncAt >= SB_VISIBLE_COOLDOWN_MS) {
+      syncFromCloud(culInlineBusy()).then(() => { if (rolled) { carryOverPastTodos(); renderAll(); } });
+    } else if (rolled) {
+      carryOverPastTodos(); renderAll();
+    }
+  });
 })();
 </script>
 </body>
