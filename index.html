@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v111 · 2027-01-01 · ✅ 오늘 탭에 '오늘의 습관' 카드 추가(기본 6종: 💧 물 2L·💪 운동·📖 책 읽기·✏️ 개인 공부·📔 일기·🧑‍🏫 교안 짜기, ⚙️ 관리에서 추가·수정·삭제·순서 변경) — 오늘 진행률과 분리, %·분모 없이 긍정 누적 카운트('오늘 N개 했어요 🌱') / 📅 월간 보기(습관×날짜 파스텔 도트 달성표·이전/다음 달·칸 눌러 체크) / Notion '지극히 사적인' 일기 14편 daily:diary 이관 -->
 <!-- v110 · 2027-01-01 · 🎭 뮤지컬 예습 노트에서 '🎵 대표 넘버' 섹션 제거: 펼친 카드·편집 모달 모두 미노출, 저장 시 기존 numbers 배열은 원형 보존(DB 값 변경 없음) / 하단 탭 6개 이모지 중복 제거: ☀️ 오늘 · 📅 월간 · 📝 시험 · 🔔 마감 · 📊 시간표/완료율 · 📔 기록 -->
 <!-- v109 · 2027-01-01 · 🎭 감상 서브탭 안에 '뮤지컬 예습 노트' 추가: 경량 키 daily:musicalGuides(시대 배경·인물·대표 넘버·캐스팅·관람일 D-day·내 메모), 카드 펼치기/추가·수정·삭제 모달, '감상 기록으로 넘기기' 연동 -->
 <!-- v108 · 2026-12-31 · 저장 실패 복구 큐(pending 재시도·keepalive·자정 넘김 날짜 자동 전환) -->
@@ -1689,6 +1690,71 @@
   .mg-row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
   .mg-modal-actions { display: flex; justify-content: flex-end; gap: 6px; padding-top: 2px; }
   .mg-modal-actions .btn, .mg-modal-actions .btn-ghost { padding: 9px 14px; font-size: 13px; }
+
+  /* ===== ✅ 매일 습관 (?v=111) — %·분모 없이 긍정 누적 카운트 ===== */
+  .hb-c0 { --hb-dot: #6FC7AC; --hb-bg: #E6F7F1; --hb-bd: #A9E0D0; }
+  .hb-c1 { --hb-dot: #F2A97B; --hb-bg: #FDEEE1; --hb-bd: #F6C9A8; }
+  .hb-c2 { --hb-dot: #7DBBEC; --hb-bg: #E6F2FD; --hb-bd: #AFD4F3; }
+  .hb-c3 { --hb-dot: #A996E3; --hb-bg: #F0ECFB; --hb-bd: #CDBFEF; }
+  .hb-c4 { --hb-dot: #EE8CA8; --hb-bg: #FCE9F0; --hb-bd: #F5B7C8; }
+  .hb-c5 { --hb-dot: #E4C161; --hb-bg: #FBF3D6; --hb-bd: #EFD98F; }
+  @media (prefers-color-scheme: dark) {
+    .hb-c0 { --hb-dot: #7FD1B9; --hb-bg: rgba(127,209,185,0.18); --hb-bd: rgba(127,209,185,0.5); }
+    .hb-c1 { --hb-dot: #F6B98B; --hb-bg: rgba(246,185,139,0.18); --hb-bd: rgba(246,185,139,0.5); }
+    .hb-c2 { --hb-dot: #8EC5F0; --hb-bg: rgba(142,197,240,0.18); --hb-bd: rgba(142,197,240,0.5); }
+    .hb-c3 { --hb-dot: #B4A4E8; --hb-bg: rgba(180,164,232,0.2); --hb-bd: rgba(180,164,232,0.52); }
+    .hb-c4 { --hb-dot: #F29CB4; --hb-bg: rgba(242,156,180,0.18); --hb-bd: rgba(242,156,180,0.5); }
+    .hb-c5 { --hb-dot: #EBCB6B; --hb-bg: rgba(235,203,107,0.18); --hb-bd: rgba(235,203,107,0.5); }
+  }
+  .habit-card { margin-bottom: 14px; }
+  .hb-date-badge { font-size: 10.5px; font-weight: 800; color: var(--accent-text); background: var(--accent-soft); border-radius: 999px; padding: 2px 7px; white-space: nowrap; }
+  .hb-head-btns { display: flex; gap: 5px; flex-shrink: 0; }
+  .hb-msg { font-size: 12.5px; font-weight: 800; color: var(--accent-text); letter-spacing: -0.2px; margin: -2px 0 10px; }
+  .habit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  @media (min-width: 740px) { .habit-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .habit-chip { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px; text-align: left; border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 14px; padding: 8px 10px; font-family: inherit; cursor: pointer; transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease; }
+  .habit-chip:active { transform: scale(0.98); }
+  .hb-check { width: 22px; height: 22px; border-radius: 8px; border: 2px solid var(--border); background: var(--surface); color: #3A291C; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; line-height: 1; flex-shrink: 0; }
+  .hb-main { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-width: 0; }
+  .hb-name { font-size: 13px; font-weight: 800; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hb-sub { font-size: 10px; font-weight: 700; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .habit-chip.on { background: var(--hb-bg); border-color: var(--hb-bd); }
+  .habit-chip.on .hb-check { background: var(--hb-dot); border-color: var(--hb-dot); }
+  .hb-empty { grid-column: 1 / -1; font-size: 12.5px; color: var(--text-sub); font-weight: 600; line-height: 1.6; padding: 6px 2px; }
+  /* ⚙️ 관리 모달 */
+  .hb-manage-hint { font-size: 11.5px; font-weight: 600; color: var(--text-sub); line-height: 1.55; margin-bottom: 9px; }
+  .hb-manage-rows { display: flex; flex-direction: column; gap: 6px; }
+  .hb-mrow { display: flex; align-items: center; gap: 4px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 6px; }
+  .hb-mrow .input { font-size: 16px; padding: 7px 8px; }
+  .hb-mrow-emoji { flex: 0 0 42px; width: 42px; text-align: center; padding-left: 2px !important; padding-right: 2px !important; }
+  .hb-mrow-name { flex: 1 1 0; min-width: 0; }
+  .hb-mrow-btn { flex-shrink: 0; width: 28px; height: 30px; padding: 0; border: 1px solid var(--border); background: var(--surface); border-radius: 8px; font-size: 12px; line-height: 1; }
+  .hb-mrow-btn:disabled { opacity: 0.35; cursor: default; }
+  .hb-mrow-del { color: var(--rose); }
+  .hb-manage-add { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; margin-top: 8px; padding: 6px 12px; font-size: 12px; font-weight: 800; border: 1px dashed var(--accent); background: var(--accent-soft); color: var(--accent-text); border-radius: 10px; cursor: pointer; font-family: inherit; }
+  /* 📅 월간 보기 */
+  .hb-month-nav { display: flex; align-items: center; gap: 6px; margin-bottom: 9px; }
+  .hb-month-lbl { flex: 1 1 auto; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 13.5px; font-weight: 800; white-space: nowrap; }
+  .hb-month-nav .icon-btn { width: 30px; height: 30px; }
+  .hb-month-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); max-width: 100%; }
+  .hb-mtable { border-collapse: separate; border-spacing: 0; font-size: 11px; width: auto; }
+  .hb-mtable th, .hb-mtable td { padding: 0; }
+  .hb-mtable .hb-mlbl { position: sticky; left: 0; z-index: 2; background: var(--surface-2); text-align: left; padding: 4px 6px 4px 8px; width: 84px; min-width: 84px; max-width: 84px; border-right: 1px solid var(--border); }
+  .hb-mtable thead .hb-mlbl { z-index: 3; font-size: 10px; color: var(--text-sub); font-weight: 800; }
+  .hb-mname { display: block; font-size: 10.5px; font-weight: 800; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+  .hb-mcount { display: block; font-size: 9.5px; font-weight: 800; color: var(--accent-text); white-space: nowrap; margin-top: 1px; height: 12px; line-height: 12px; overflow: hidden; }
+  .hb-mday { width: 26px; min-width: 26px; text-align: center; padding: 3px 0 4px !important; line-height: 1.05; }
+  .hb-mday .wd { display: block; font-size: 8.5px; font-weight: 800; color: var(--text-sub); }
+  .hb-mday .dom { display: block; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 800; color: var(--text); }
+  .hb-mday.is-sun .wd { color: var(--rose); }
+  .hb-mday.is-today .dom { color: var(--accent-text); }
+  .hb-mcell { width: 26px; min-width: 26px; text-align: center; padding: 3px 0 !important; }
+  .hb-dot { width: 21px; height: 21px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; color: #3A291C; line-height: 1; cursor: pointer; font-family: inherit; }
+  .hb-dot.on { background: var(--hb-dot); border-color: var(--hb-dot); }
+  .hb-dot.future { background: transparent; border: 1px dashed var(--border); opacity: 0.45; cursor: default; }
+  .hb-dot.today { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .hb-month-sum { margin-top: 10px; text-align: center; font-size: 12.5px; font-weight: 800; color: var(--accent-text); background: var(--accent-soft); border-radius: 12px; padding: 8px 10px; letter-spacing: -0.2px; }
+  .hb-month-hint { margin-top: 7px; text-align: center; font-size: 10.5px; font-weight: 600; color: var(--text-sub); line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -1736,6 +1802,19 @@
         <span class="summary-pct" id="summaryPct">0 / 0 (0%)</span>
       </div>
       <div class="track"><div class="fill" id="summaryFill" style="width:0%"></div></div>
+    </div>
+
+    <!-- ✅ 오늘의 습관 (?v=111) — 오늘 진행률(일정·할 일·루틴)과 분리된 긍정 누적 체크 카드 -->
+    <div class="card habit-card" id="habitCard">
+      <div class="card-head">
+        <h2 class="card-title">✅ 오늘의 습관 <span class="hb-date-badge hidden" id="habitDateBadge"></span></h2>
+        <div class="hb-head-btns">
+          <button type="button" class="toggle-chip" id="habitMonthBtn">📅 월간 보기</button>
+          <button type="button" class="toggle-chip" id="habitManageBtn">⚙️ 관리</button>
+        </div>
+      </div>
+      <div class="hb-msg" id="habitMsg"></div>
+      <div class="habit-grid" id="habitList"></div>
     </div>
 
     <div class="wide-grid">
@@ -2517,6 +2596,46 @@
         <button type="button" class="btn-ghost" id="mgFormCancel">취소</button>
         <button type="button" class="btn" id="mgFormSave">저장</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ✅ 매일 습관 ⚙️ 관리 모달 (?v=111) -->
+<div id="habitManageModal" class="mg-modal hidden" role="dialog" aria-modal="true" aria-labelledby="habitManageTitle">
+  <div class="mg-modal-card">
+    <div class="mg-modal-head">
+      <span class="mg-modal-title" id="habitManageTitle">⚙️ 습관 관리</span>
+      <button type="button" class="tt-modal-x" id="habitManageCloseX" aria-label="닫기">✕</button>
+    </div>
+    <div class="hb-manage-hint">매일 체크할 습관의 이름·이모지를 바꾸고, 추가·삭제하거나 ↑ ↓로 순서를 바꿀 수 있어요. 이미 체크한 기록은 그대로 남아요.</div>
+    <div class="hb-manage-rows" id="habitManageRows"></div>
+    <button type="button" class="hb-manage-add" id="habitManageAdd">＋ 습관 추가</button>
+    <div class="mg-modal-actions" style="margin-top:12px;">
+      <button type="button" class="btn-ghost" id="habitManageReset" style="margin-right:auto;">↩️ 기본 6개로</button>
+      <button type="button" class="btn-ghost" id="habitManageCancel">취소</button>
+      <button type="button" class="btn" id="habitManageSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ✅ 매일 습관 📅 월간 보기 모달 (?v=111) -->
+<div id="habitMonthModal" class="mg-modal hidden" role="dialog" aria-modal="true" aria-labelledby="habitMonthTitle">
+  <div class="mg-modal-card hb-month-card">
+    <div class="mg-modal-head">
+      <span class="mg-modal-title" id="habitMonthTitle">📅 월간 습관 달성표</span>
+      <button type="button" class="tt-modal-x" id="habitMonthCloseX" aria-label="닫기">✕</button>
+    </div>
+    <div class="hb-month-nav">
+      <button type="button" class="icon-btn" id="habitMonthPrev" aria-label="이전 달">‹</button>
+      <div class="hb-month-lbl" id="habitMonthLabel">-</div>
+      <button type="button" class="icon-btn" id="habitMonthNext" aria-label="다음 달">›</button>
+      <button type="button" class="toggle-chip" id="habitMonthThis">이번 달</button>
+    </div>
+    <div class="hb-month-scroll" id="habitMonthScroll"></div>
+    <div class="hb-month-sum" id="habitMonthSum"></div>
+    <div class="hb-month-hint" id="habitMonthHint"></div>
+    <div class="tt-modal-actions">
+      <button type="button" class="btn-ghost" id="habitMonthCloseBtn">닫기</button>
     </div>
   </div>
 </div>
@@ -5034,6 +5153,7 @@ function renderAll() {
   renderSchoolExams();
   renderWeekly();
   renderAttendanceToday();
+  renderHabits();
   renderRecords();
 }
 
@@ -8606,8 +8726,317 @@ function initRecordsUI() {
   hmCatInit();
 }
 
+/* ===================================================================
+   ✅ 매일 습관 (?v=111) — 오늘 진행률(일정·할일·루틴)과 분리된 긍정 누적 체크
+   daily:habitDefs = [{ id, emoji, name }]  (⚙️ 관리에서 편집)
+   daily:habitLogs:YYYY-MM-DD = ['hb_water', ...]  (그날 체크한 습관 id만)
+   =================================================================== */
+const HABIT_DEFAULT_DEFS = [
+  { id: 'hb_water', emoji: '💧', name: '물 2L' },
+  { id: 'hb_exercise', emoji: '💪', name: '운동' },
+  { id: 'hb_read', emoji: '📖', name: '책 읽기' },
+  { id: 'hb_study', emoji: '✏️', name: '개인 공부' },
+  { id: 'hb_diary', emoji: '📔', name: '일기' },
+  { id: 'hb_teach', emoji: '🧑‍🏫', name: '교안 짜기' }
+];
+let _habitDraft = null;      // ⚙️ 관리 모달에서 편집 중인 목록
+let _habitResetArm = false;  // '기본 6개로' 두 번 누르기 확인용
+let _habitMonthY = null;     // 📅 월간 보기에서 보고 있는 달
+let _habitMonthM = null;
+let _habitMonthScroll = 0;
+
+function getHabitDefs() {
+  const v = lsGet('habitDefs', null);
+  if (Array.isArray(v)) {
+    return v.filter(h => h && h.id && String(h.name || '').trim())
+      .map(h => ({ id: String(h.id), emoji: String(h.emoji || '✅'), name: String(h.name).trim() }));
+  }
+  return HABIT_DEFAULT_DEFS.map(h => Object.assign({}, h));
+}
+function saveHabitDefs(list) {
+  lsSet('habitDefs', list.map(h => ({ id: h.id, emoji: String(h.emoji || '').trim() || '✅', name: String(h.name || '').trim() })).filter(h => h.name));
+}
+function habitLogKey(ds) { return 'habitLogs:' + ds; }
+function getHabitLog(ds) {
+  const v = lsGet(habitLogKey(ds), []);
+  return Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
+}
+function saveHabitLog(ds, ids) {
+  const uniq = [...new Set(ids)];
+  if (uniq.length) lsSet(habitLogKey(ds), uniq);
+  else lsDel(habitLogKey(ds));
+}
+function habitNewId() { return 'hb_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+
+// 그 달(0-based m)의 습관별 체크한 날 수 + 그달 전체 체크 횟수 (분모·% 없이 셈만 한다)
+function habitMonthStats(y, m, defs) {
+  const days = new Date(y, m + 1, 0).getDate();
+  const per = {};
+  defs.forEach(h => { per[h.id] = 0; });
+  let total = 0;
+  for (let d = 1; d <= days; d++) {
+    const ds = fmtDate(new Date(y, m, d));
+    getHabitLog(ds).forEach(id => {
+      if (Object.prototype.hasOwnProperty.call(per, id)) { per[id]++; total++; }
+    });
+  }
+  return { days, per, total };
+}
+
+function toggleHabitDate(ds, hid) {
+  const cur = getHabitLog(ds);
+  const next = cur.includes(hid) ? cur.filter(x => x !== hid) : cur.concat([hid]);
+  saveHabitLog(ds, next);
+  renderHabits();
+  const mm = document.getElementById('habitMonthModal');
+  if (mm && !mm.classList.contains('hidden')) renderHabitMonth(true);
+}
+
+/* ☀️ 오늘 탭 습관 카드 — 오늘 진행률(getDayStats)에는 절대 합산하지 않는다 */
+function renderHabits() {
+  const list = document.getElementById('habitList');
+  if (!list) return;
+  const msg = document.getElementById('habitMsg');
+  const badge = document.getElementById('habitDateBadge');
+  const defs = getHabitDefs();
+  const t = todayStr();
+  const isToday = selectedDate === t;
+  if (badge) {
+    badge.classList.toggle('hidden', isToday);
+    badge.textContent = isToday ? '' : dateLabel(selectedDate);
+  }
+  const doneSet = new Set(getHabitLog(selectedDate));
+  const doneCount = defs.filter(h => doneSet.has(h.id)).length;
+  if (msg) {
+    if (isToday) msg.textContent = doneCount > 0 ? `오늘 ${doneCount}개 했어요 🌱` : '오늘 가볍게 시작해 볼까요?';
+    else msg.textContent = doneCount > 0 ? `${dateLabel(selectedDate)} · ${doneCount}개 했어요 🌱` : `${dateLabel(selectedDate)} · 가볍게 시작해 볼까요?`;
+  }
+  if (!defs.length) {
+    list.innerHTML = `<div class="hb-empty">아직 정한 습관이 없어요.<br>오른쪽 ⚙️ 관리에서 매일 챙길 습관을 추가해 보세요 🌿</div>`;
+    return;
+  }
+  const sd = parseDate(selectedDate);
+  const td = parseDate(t);
+  const sameMonthAsToday = sd.getFullYear() === td.getFullYear() && sd.getMonth() === td.getMonth();
+  const stats = habitMonthStats(sd.getFullYear(), sd.getMonth(), defs);
+  list.innerHTML = defs.map((h, i) => {
+    const on = doneSet.has(h.id);
+    const n = stats.per[h.id] || 0;
+    const sub = n > 0 ? (sameMonthAsToday ? `이번 달 ${n}일` : `${sd.getMonth() + 1}월엔 ${n}일`) : '';
+    return `<button type="button" class="habit-chip hb-c${i % 6} ${on ? 'on' : ''}" data-habit="${escapeHtml(h.id)}" aria-pressed="${on}">
+      <span class="hb-check">${on ? '✓' : ''}</span>
+      <span class="hb-main">
+        <span class="hb-name">${escapeHtml(h.emoji)} ${escapeHtml(h.name)}</span>
+        ${sub ? `<span class="hb-sub">${escapeHtml(sub)}</span>` : ''}
+      </span>
+    </button>`;
+  }).join('');
+  list.querySelectorAll('[data-habit]').forEach(b => b.addEventListener('click', () => toggleHabitDate(selectedDate, b.dataset.habit)));
+}
+
+/* 📅 월간 보기 — 습관 × 날짜 파스텔 도트 달성표 (못 한 날은 은은한 빈칸, %·분모 없음) */
+function openHabitMonth() {
+  const t = parseDate(todayStr());
+  _habitMonthY = t.getFullYear();
+  _habitMonthM = t.getMonth();
+  const m = document.getElementById('habitMonthModal');
+  if (!m) return;
+  m.classList.remove('hidden');
+  renderHabitMonth(false);
+}
+function closeHabitMonth() {
+  const m = document.getElementById('habitMonthModal');
+  if (m) m.classList.add('hidden');
+}
+function shiftHabitMonth(d) {
+  if (_habitMonthY == null || _habitMonthM == null) {
+    const t = parseDate(todayStr()); _habitMonthY = t.getFullYear(); _habitMonthM = t.getMonth();
+  }
+  _habitMonthM += d;
+  if (_habitMonthM < 0) { _habitMonthM = 11; _habitMonthY--; }
+  if (_habitMonthM > 11) { _habitMonthM = 0; _habitMonthY++; }
+  renderHabitMonth(false);
+}
+function renderHabitMonth(keepScroll) {
+  const sc = document.getElementById('habitMonthScroll');
+  if (!sc) return;
+  if (keepScroll) _habitMonthScroll = sc.scrollLeft;
+  const tStr = todayStr();
+  const td = parseDate(tStr);
+  const y = _habitMonthY, m = _habitMonthM;
+  const isCurMonth = (y === td.getFullYear() && m === td.getMonth());
+  const label = document.getElementById('habitMonthLabel');
+  if (label) label.textContent = `${y}년 ${m + 1}월`;
+  const thisBtn = document.getElementById('habitMonthThis');
+  if (thisBtn) thisBtn.classList.toggle('hidden', isCurMonth);
+  const defs = getHabitDefs();
+  const sumEl = document.getElementById('habitMonthSum');
+  const hintEl = document.getElementById('habitMonthHint');
+  if (!defs.length) {
+    sc.innerHTML = `<div style="padding:18px 12px; text-align:center; font-size:12.5px; font-weight:700; color:var(--text-sub); line-height:1.6;">아직 정한 습관이 없어요.<br>⚙️ 관리에서 습관을 추가하면 여기에 한 달이 채워져요 🌿</div>`;
+    if (sumEl) sumEl.classList.add('hidden');
+    if (hintEl) hintEl.textContent = '⚙️ 관리에서 습관을 먼저 추가해 주세요.';
+    return;
+  }
+  if (sumEl) sumEl.classList.remove('hidden');
+  if (hintEl) hintEl.textContent = '날짜 칸을 누르면 그날 체크를 바로 바꿀 수 있어요 · ↔️ 좌우로 밀어서 날짜를 더 볼 수 있어요';
+  const days = new Date(y, m + 1, 0).getDate();
+  const stats = habitMonthStats(y, m, defs);
+  const logs = {};
+  for (let d = 1; d <= days; d++) logs[d] = new Set(getHabitLog(fmtDate(new Date(y, m, d))));
+  const countLabel = n => n > 0 ? (isCurMonth ? `이번 달 ${n}일` : `${m + 1}월엔 ${n}일`) : '';
+
+  let head = `<thead><tr><th class="hb-mlbl">습관</th>`;
+  for (let d = 1; d <= days; d++) {
+    const dt = new Date(y, m, d);
+    const ds = fmtDate(dt);
+    const dow = dt.getDay();
+    head += `<th class="hb-mday ${dow === 0 ? 'is-sun' : ''} ${ds === tStr ? 'is-today' : ''}" data-hb-col="${ds}"><span class="wd">${DOW_NAMES[dow]}</span><span class="dom">${d}</span></th>`;
+  }
+  head += `</tr></thead>`;
+
+  const body = defs.map((h, i) => {
+    let row = `<tr class="hb-c${i % 6}"><th class="hb-mlbl"><span class="hb-mname">${escapeHtml(h.emoji)} ${escapeHtml(h.name)}</span><span class="hb-mcount">${escapeHtml(countLabel(stats.per[h.id] || 0))}</span></th>`;
+    for (let d = 1; d <= days; d++) {
+      const ds = fmtDate(new Date(y, m, d));
+      const on = logs[d].has(h.id);
+      const future = ds > tStr;
+      let inner;
+      if (future && !on) inner = `<span class="hb-dot future" aria-hidden="true"></span>`;
+      else inner = `<button type="button" class="hb-dot ${on ? 'on' : ''} ${ds === tStr ? 'today' : ''}" data-hb-date="${ds}" data-hb-id="${escapeHtml(h.id)}" aria-pressed="${on}" aria-label="${m + 1}월 ${d}일 ${escapeHtml(h.name)} ${on ? '체크됨' : '체크 안 됨'}">${on ? '✓' : ''}</button>`;
+      row += `<td class="hb-mcell">${inner}</td>`;
+    }
+    row += `</tr>`;
+    return row;
+  }).join('');
+
+  sc.innerHTML = `<table class="hb-mtable">${head}<tbody>${body}</tbody></table>`;
+  sc.querySelectorAll('[data-hb-date]').forEach(b => b.addEventListener('click', () => toggleHabitDate(b.dataset.hbDate, b.dataset.hbId)));
+
+  if (sumEl) sumEl.textContent = isCurMonth ? `이번 달 총 ${stats.total}번 챙겼어요 ✨` : `${m + 1}월 총 ${stats.total}번 챙겼어요 ✨`;
+
+  // 다시 그릴 때는 보던 위치 유지, 처음 열거나 달을 옮길 때는 오늘이 보이게
+  if (keepScroll) sc.scrollLeft = _habitMonthScroll;
+  else {
+    const col = sc.querySelector(`[data-hb-col="${tStr}"]`);
+    if (col && isCurMonth) sc.scrollLeft = Math.max(0, col.offsetLeft - Math.round(sc.clientWidth * 0.55));
+    else sc.scrollLeft = 0;
+  }
+}
+
+/* ⚙️ 관리 — 습관 추가·이름 수정·삭제·순서(↑↓) */
+function renderHabitManageRows(focusId) {
+  const box = document.getElementById('habitManageRows');
+  if (!box || !Array.isArray(_habitDraft)) return;
+  if (!_habitDraft.length) {
+    box.innerHTML = `<div class="hb-empty" style="text-align:center; padding:12px 0;">습관이 모두 비어 있어요.<br>＋ 습관 추가로 새 습관을 만들어 보세요 🌿</div>`;
+    return;
+  }
+  box.innerHTML = _habitDraft.map((h, i) => `<div class="hb-mrow" data-hbrow="${escapeHtml(h.id)}">
+    <input class="input hb-mrow-emoji" data-hb-emoji="${escapeHtml(h.id)}" value="${escapeHtml(h.emoji || '')}" maxlength="6" aria-label="이모지" placeholder="✅">
+    <input class="input hb-mrow-name" data-hb-name="${escapeHtml(h.id)}" value="${escapeHtml(h.name || '')}" placeholder="습관 이름 (예: 물 2L)" aria-label="습관 이름">
+    <button type="button" class="mini-act hb-mrow-btn" data-hb-up="${escapeHtml(h.id)}" aria-label="위로"${i === 0 ? ' disabled' : ''}>↑</button>
+    <button type="button" class="mini-act hb-mrow-btn" data-hb-down="${escapeHtml(h.id)}" aria-label="아래로"${i === _habitDraft.length - 1 ? ' disabled' : ''}>↓</button>
+    <button type="button" class="mini-act hb-mrow-btn hb-mrow-del" data-hb-del="${escapeHtml(h.id)}" aria-label="삭제">🗑</button>
+  </div>`).join('');
+  box.querySelectorAll('[data-hb-emoji]').forEach(inp => inp.addEventListener('input', () => {
+    const it = _habitDraft.find(x => x.id === inp.dataset.hbEmoji); if (it) it.emoji = inp.value;
+  }));
+  box.querySelectorAll('[data-hb-name]').forEach(inp => inp.addEventListener('input', () => {
+    const it = _habitDraft.find(x => x.id === inp.dataset.hbName); if (it) it.name = inp.value;
+  }));
+  box.querySelectorAll('[data-hb-up]').forEach(b => b.addEventListener('click', () => moveHabitRow(b.dataset.hbUp, -1)));
+  box.querySelectorAll('[data-hb-down]').forEach(b => b.addEventListener('click', () => moveHabitRow(b.dataset.hbDown, 1)));
+  box.querySelectorAll('[data-hb-del]').forEach(b => b.addEventListener('click', () => {
+    _habitDraft = _habitDraft.filter(x => x.id !== b.dataset.hbDel);
+    renderHabitManageRows();
+  }));
+  if (focusId) {
+    const inp = box.querySelector(`[data-hb-name="${focusId}"]`);
+    if (inp) inp.focus();
+  }
+}
+function moveHabitRow(id, d) {
+  if (!Array.isArray(_habitDraft)) return;
+  const i = _habitDraft.findIndex(x => x.id === id);
+  const j = i + d;
+  if (i < 0 || j < 0 || j >= _habitDraft.length) return;
+  const tmp = _habitDraft[i]; _habitDraft[i] = _habitDraft[j]; _habitDraft[j] = tmp;
+  renderHabitManageRows(id);
+}
+function openHabitManage() {
+  _habitDraft = getHabitDefs().map(h => ({ id: h.id, emoji: h.emoji, name: h.name }));
+  _habitResetArm = false;
+  const rb = document.getElementById('habitManageReset');
+  if (rb) rb.textContent = '↩️ 기본 6개로';
+  const m = document.getElementById('habitManageModal');
+  if (!m) return;
+  if (!_habitDraft.length) _habitDraft = [];
+  renderHabitManageRows();
+  m.classList.remove('hidden');
+}
+function closeHabitManage() {
+  const m = document.getElementById('habitManageModal');
+  if (m) m.classList.add('hidden');
+  _habitDraft = null;
+  _habitResetArm = false;
+}
+function addHabitRow() {
+  if (!Array.isArray(_habitDraft)) _habitDraft = [];
+  const id = habitNewId();
+  _habitDraft.push({ id, emoji: '✨', name: '' });
+  renderHabitManageRows(id);
+}
+function resetHabitDraft() {
+  const rb = document.getElementById('habitManageReset');
+  if (!_habitResetArm) {
+    _habitResetArm = true;
+    if (rb) rb.textContent = '한 번 더 누르면 되돌려요';
+    setTimeout(() => {
+      if (_habitResetArm) { _habitResetArm = false; if (rb) rb.textContent = '↩️ 기본 6개로'; }
+    }, 3500);
+    return;
+  }
+  _habitResetArm = false;
+  if (rb) rb.textContent = '↩️ 기본 6개로';
+  _habitDraft = HABIT_DEFAULT_DEFS.map(h => Object.assign({}, h));
+  renderHabitManageRows();
+}
+function saveHabitManage() {
+  if (!Array.isArray(_habitDraft)) return;
+  const clean = _habitDraft
+    .map(h => ({ id: h.id, emoji: String(h.emoji || '').trim() || '✅', name: String(h.name || '').trim() }))
+    .filter(h => h.name);
+  saveHabitDefs(clean);
+  closeHabitManage();
+  renderHabits();
+  const mm = document.getElementById('habitMonthModal');
+  if (mm && !mm.classList.contains('hidden')) renderHabitMonth(true);
+}
+
+function initHabitsUI() {
+  const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+  on('habitManageBtn', 'click', openHabitManage);
+  on('habitManageCloseX', 'click', closeHabitManage);
+  on('habitManageCancel', 'click', closeHabitManage);
+  on('habitManageSave', 'click', saveHabitManage);
+  on('habitManageAdd', 'click', addHabitRow);
+  on('habitManageReset', 'click', resetHabitDraft);
+  const mg = document.getElementById('habitManageModal');
+  if (mg) mg.addEventListener('click', e => { if (e.target && e.target.id === 'habitManageModal') closeHabitManage(); });
+  on('habitMonthBtn', 'click', openHabitMonth);
+  on('habitMonthCloseX', 'click', closeHabitMonth);
+  on('habitMonthCloseBtn', 'click', closeHabitMonth);
+  on('habitMonthPrev', 'click', () => shiftHabitMonth(-1));
+  on('habitMonthNext', 'click', () => shiftHabitMonth(1));
+  on('habitMonthThis', 'click', () => { const t = parseDate(todayStr()); _habitMonthY = t.getFullYear(); _habitMonthM = t.getMonth(); renderHabitMonth(false); });
+  const mm = document.getElementById('habitMonthModal');
+  if (mm) mm.addEventListener('click', e => { if (e.target && e.target.id === 'habitMonthModal') closeHabitMonth(); });
+}
+
 initRecordsUI();
 initHolidayUI();
+initHabitsUI();
 
 // PC에서 Esc 키를 누르면 열려 있는 팝업·입력창을 취소 버튼과 똑같이 닫는다.
 // 위에 떠 있는 것부터 하나씩 닫고, 닫을 게 없으면 아무것도 하지 않는다.
@@ -8620,6 +9049,9 @@ function escCloseTopLayer() {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
   };
+  // 0-(-1)) 매일 습관 ⚙️ 관리 · 📅 월간 보기 모달 (?v=111)
+  if (shown('habitManageModal')) { closeHabitManage(); return true; }
+  if (shown('habitMonthModal')) { closeHabitMonth(); return true; }
   // 0-0) 뮤지컬 예습 편집 모달 (?v=109)
   if (shown('mgFormModal')) { closeMgForm(); return true; }
   // 0) 시간표 셀 상세·메모 팝업
