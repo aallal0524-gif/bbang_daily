@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- v109 · 2027-01-01 · 🎭 감상 서브탭 안에 '뮤지컬 예습 노트' 추가: 경량 키 daily:musicalGuides(시대 배경·인물·대표 넘버·캐스팅·관람일 D-day·내 메모), 카드 펼치기/추가·수정·삭제 모달, '감상 기록으로 넘기기' 연동 -->
+<!-- v108 · 2026-12-31 · 저장 실패 복구 큐(pending 재시도·keepalive·자정 넘김 날짜 자동 전환) -->
 <!-- v107 · 2026-12-29 · 🥗 식단 요약에 탄·단·지 3칸 지표(진행 바·초과/달성 색)·탄·단·지 열량 비율 바 추가, 목표 탄수화물 220g·지방 60g 편집, 월간 일평균 탄·단·지 스트립 추가(DB 값 변경 없음·기존 healthGoal 하위호환) -->
 <!-- v106 · 2026-12-26 · 🗓️ 시간표 칸 안에 시작~종료 시간 한 줄 추가(1시간 이상 블록만, 30분 칸은 제목만)·고정 높이 22px/44px·2줄 중앙정렬·상세/메모 팝업 유지 -->
 <!-- v103 · 2026-12-24 · 🗓️ 일정 수정 폼에 날짜(date) 입력칸 추가: 일회성 일정은 기존 날짜 키에서 제거 후 새 날짜 키로 이동(다른 필드 보존·중복 금지), 매주·매월·매년 반복은 요일·월일 규칙을, 기간 일정은 기간을 같은 일수만큼 안전하게 이동 -->
@@ -1625,6 +1627,75 @@
   .macros-3 > * { min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; }
   .macros-3 .input { padding: 8px 24px 8px 9px; font-size: 14px; }
   .macros-3 .unit-input > span { right: 8px; }
+
+  /* ===== 🎭 뮤지컬 예습 노트 (?v=109) ===== */
+  .cul-sub-tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+  .cul-sub-tab { flex: 1 1 0; min-width: 0; min-height: 36px; border: none; background: transparent; color: var(--text-sub); border-radius: 10px; padding: 8px 4px; font-family: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: -0.4px; white-space: nowrap; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 3px; }
+  .cul-sub-tab.active { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .cul-sub-tab .p-ico { font-size: 13px; line-height: 1; }
+  .mg-hint { background: var(--surface-2); border: 1px dashed var(--accent); border-radius: 13px; padding: 9px 11px; font-size: 11.5px; font-weight: 600; color: var(--accent-text); line-height: 1.55; margin-bottom: 12px; }
+  .mg-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+  .mg-card:last-child { margin-bottom: 0; }
+  .mg-top { display: flex; align-items: flex-start; gap: 8px; }
+  .mg-title-wrap { flex: 1 1 auto; min-width: 0; }
+  .mg-title { font-size: 15px; font-weight: 800; letter-spacing: -0.3px; line-height: 1.3; overflow-wrap: anywhere; }
+  .mg-sub { font-size: 11.5px; color: var(--text-sub); font-weight: 700; margin-top: 2px; overflow-wrap: anywhere; }
+  .mg-dday { flex-shrink: 0; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; border-radius: 999px; padding: 4px 8px; white-space: nowrap; background: var(--accent-soft); color: var(--accent-text); border: 1px solid var(--accent); }
+  .mg-dday.today { background: var(--rose-soft); color: var(--rose); border-color: var(--rose); }
+  .mg-dday.past { background: var(--surface); color: var(--text-sub); border-color: var(--border); }
+  .mg-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: 11.5px; font-weight: 700; color: var(--text-sub); line-height: 1.4; }
+  .mg-meta span { display: inline-flex; align-items: flex-start; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+  .mg-actions { display: flex; align-items: center; gap: 5px; margin-top: 10px; }
+  .mg-open-btn { flex: 1 1 auto; min-width: 0; min-height: 34px; border: 1px solid var(--border); background: var(--surface); color: var(--accent-text); border-radius: 10px; padding: 7px 10px; font-family: inherit; font-size: 12px; font-weight: 800; letter-spacing: -0.3px; cursor: pointer; }
+  .mg-detail { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .mg-sec { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 9px 10px; min-width: 0; }
+  .mg-sec-title { font-size: 12px; font-weight: 800; color: var(--accent-text); letter-spacing: -0.2px; margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+  .mg-info-grid { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 4px 8px; font-size: 12px; line-height: 1.45; }
+  .mg-info-k { color: var(--text-sub); font-weight: 800; font-size: 11px; white-space: nowrap; }
+  .mg-info-v { font-weight: 700; overflow-wrap: anywhere; }
+  .mg-text { font-size: 12.5px; line-height: 1.62; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font-weight: 500; }
+  .mg-kw-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .mg-kw { font-size: 10.5px; font-weight: 800; color: var(--accent-text); background: var(--accent-soft); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+  .mg-cast-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .mg-cast-chip { font-size: 11px; font-weight: 700; background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 4px 7px; line-height: 1.35; overflow-wrap: anywhere; }
+  .mg-cast-chip b { display: block; font-size: 10px; color: var(--text-sub); font-weight: 800; margin-bottom: 1px; }
+  .mg-char { border: 1px solid var(--border); border-radius: 11px; padding: 8px 9px; background: var(--surface-2); margin-top: 6px; }
+  .mg-char:first-of-type { margin-top: 0; }
+  .mg-char-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .mg-char-name { font-size: 13px; font-weight: 800; letter-spacing: -0.2px; }
+  .mg-char-role { font-size: 10.5px; font-weight: 800; color: var(--accent-text); background: var(--accent-soft); border-radius: 999px; padding: 2px 7px; line-height: 1.35; overflow-wrap: anywhere; }
+  .mg-char-line { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 2px 6px; font-size: 11.5px; line-height: 1.52; margin-top: 4px; }
+  .mg-char-k { color: var(--text-sub); font-weight: 800; font-size: 10.5px; padding-top: 1px; white-space: nowrap; }
+  .mg-char-v { overflow-wrap: anywhere; word-break: break-word; }
+  .mg-num { padding: 6px 0; border-top: 1px dashed var(--border); }
+  .mg-num:first-of-type { border-top: none; padding-top: 0; }
+  .mg-num:last-child { padding-bottom: 0; }
+  .mg-num-main { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+  .mg-num-idx { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 800; color: var(--accent-text); flex-shrink: 0; }
+  .mg-num-main b { font-size: 12.5px; font-weight: 800; letter-spacing: -0.2px; overflow-wrap: anywhere; }
+  .mg-num-singer { display: block; font-size: 10.5px; font-weight: 700; color: var(--text-sub); margin-top: 1px; overflow-wrap: anywhere; }
+  .mg-num-vibe { font-size: 11.5px; line-height: 1.5; margin-top: 2px; overflow-wrap: anywhere; word-break: break-word; }
+  .mg-tolog-btn { width: 100%; padding: 9px 10px; font-size: 12.5px; font-weight: 800; border-radius: 11px; }
+  /* 편집 모달 */
+  .mg-modal { position: fixed; inset: 0; z-index: 200; background: rgba(24, 16, 10, 0.45); display: flex; align-items: center; justify-content: center; padding: 12px; }
+  .mg-modal-card { width: 100%; max-width: 430px; max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.25); padding: 14px; }
+  .mg-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .mg-modal-title { font-size: 14.5px; font-weight: 800; letter-spacing: -0.2px; }
+  .mg-form { display: flex; flex-direction: column; gap: 8px; }
+  .mg-form .field-mini .input, .mg-form .field-mini .textarea { font-size: 16px; padding: 8px 10px; }
+  .mg-form .textarea { resize: vertical; min-height: 60px; line-height: 1.5; }
+  .mg-edit-sec { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .mg-edit-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 800; color: var(--text-sub); }
+  .mg-rows { display: flex; flex-direction: column; gap: 6px; }
+  .mg-row { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 7px; display: flex; flex-direction: column; gap: 5px; }
+  .mg-row-line { display: flex; align-items: center; gap: 5px; }
+  .mg-row-line .input { flex: 1 1 0; min-width: 0; font-size: 16px; padding: 7px 8px; }
+  .mg-row .field-mini .input, .mg-row .field-mini .textarea { font-size: 16px; padding: 7px 8px; }
+  .mg-row .textarea { min-height: 44px; resize: vertical; }
+  .mg-row-x { flex-shrink: 0; width: 30px; height: 30px; padding: 0; border-radius: 9px; }
+  .mg-row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .mg-modal-actions { display: flex; justify-content: flex-end; gap: 6px; padding-top: 2px; }
+  .mg-modal-actions .btn, .mg-modal-actions .btn-ghost { padding: 9px 14px; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -2137,6 +2208,12 @@
 
     <!-- 감상 -->
     <div id="recPaneCulture" class="hidden">
+      <!-- 감상 안쪽 서브 토글: 감상 기록 | 🎭 뮤지컬 예습 (?v=109) -->
+      <div class="cul-sub-tabs" id="culSubTabs" role="tablist" aria-label="감상 하위 메뉴">
+        <button type="button" class="cul-sub-tab active" data-culsub="logs" role="tab" aria-selected="true"><span class="p-ico">🎬</span> 감상 기록</button>
+        <button type="button" class="cul-sub-tab" data-culsub="musical" role="tab" aria-selected="false"><span class="p-ico">🎭</span> 뮤지컬 예습</button>
+      </div>
+      <div id="culPaneLogs">
       <div class="mini-stats" id="cultureStats"></div>
       <div class="card">
         <div class="card-head">
@@ -2180,6 +2257,19 @@
         </div>
         <div class="chip-row scroll" id="culFilterChips" style="margin-bottom:10px;"></div>
         <div id="culList"></div>
+      </div>
+      </div><!-- /culPaneLogs -->
+
+      <!-- 🎭 뮤지컬 예습 노트 (?v=109) -->
+      <div id="culPaneMusical" class="hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">🎭 뮤지컬 예습 노트</h2>
+            <button type="button" class="toggle-chip on" id="mgAddToggle">+ 새 뮤지컬</button>
+          </div>
+          <div class="mg-hint">🎟 공연 보러 가기 전에 <b>시대 배경 · 인물 특징 &amp; 상황 · 대표 넘버</b>를 한 카드에 정리해 둬요. 카드를 펼쳐서 읽고, 직접 추가·수정·삭제도 할 수 있어요.</div>
+          <div id="mgList"></div>
+        </div>
       </div>
     </div>
 
@@ -2397,6 +2487,49 @@
   <img id="culLightboxImg" alt="감상 사진">
   <button type="button" class="lb-nav next" id="culLightboxNext" aria-label="다음 사진">›</button>
   <div class="lb-cap" id="culLightboxCap"></div>
+</div>
+
+<!-- 🎭 뮤지컬 예습 노트 편집 모달 (?v=109) -->
+<div id="mgFormModal" class="mg-modal hidden" role="dialog" aria-modal="true" aria-labelledby="mgFormTitle">
+  <div class="mg-modal-card">
+    <div class="mg-modal-head">
+      <span class="mg-modal-title" id="mgFormTitle">새 뮤지컬 예습 노트</span>
+      <button type="button" class="tt-modal-x" id="mgFormCloseX" aria-label="닫기">✕</button>
+    </div>
+    <div class="mg-form" id="mgForm">
+      <label class="field-mini"><span>작품명 *</span><input class="input" id="mgTitleInput" placeholder="예: 시카고 (CHICAGO)"></label>
+      <label class="field-mini"><span>부제 · 시즌</span><input class="input" id="mgSubtitleInput" placeholder="예: 2026-2027 한국 프로덕션"></label>
+      <label class="field-mini"><span>극장</span><input class="input" id="mgVenueInput" placeholder="예: LG아트센터 서울 LG SIGNATURE 홀"></label>
+      <div class="mg-row2">
+        <label class="field-mini"><span>공연 기간</span><input class="input" id="mgRunPeriodInput" placeholder="2026.12.05 ~ 2027.03.14"></label>
+        <label class="field-mini"><span>러닝타임</span><input class="input" id="mgRuntimeInput" placeholder="145분 (인터미션 20분)"></label>
+      </div>
+      <div class="mg-row2">
+        <label class="field-mini"><span>관람일 (D-day 기준)</span><input class="input" type="date" id="mgWatchDateInput"></label>
+        <label class="field-mini"><span>관람 시간</span><input class="input" id="mgWatchTimeInput" placeholder="예: 18:30"></label>
+      </div>
+      <label class="field-mini"><span>📖 줄거리 · 관전 포인트 (스포일러 없이)</span><textarea class="textarea" id="mgSynopsisInput" rows="3" placeholder="어떤 이야기인지, 어디를 보면 좋은지"></textarea></label>
+      <label class="field-mini"><span>🕰️ 시대적 배경</span><textarea class="textarea" id="mgEraSummaryInput" rows="3" placeholder="그 시대 상황 요약 — 예: 1920년대 금주법·재즈·황색 저널리즘"></textarea></label>
+      <label class="field-mini"><span>핵심 키워드 (쉼표로 구분)</span><input class="input" id="mgEraKeywordsInput" placeholder="금주법, 재즈 시대, 황색 저널리즘"></label>
+      <div class="mg-edit-sec">
+        <div class="mg-edit-head"><span>🎭 캐스팅 (역할 · 배우)</span><button type="button" class="mini-act" id="mgCastAddBtn">+ 줄 추가</button></div>
+        <div id="mgCastRows" class="mg-rows"></div>
+      </div>
+      <div class="mg-edit-sec">
+        <div class="mg-edit-head"><span>👥 인물 특징 &amp; 상황 (공연 중 안 헷갈리게)</span><button type="button" class="mini-act" id="mgCharAddBtn">+ 인물 추가</button></div>
+        <div id="mgCharRows" class="mg-rows"></div>
+      </div>
+      <div class="mg-edit-sec">
+        <div class="mg-edit-head"><span>🎵 대표 넘버</span><button type="button" class="mini-act" id="mgNumAddBtn">+ 곡 추가</button></div>
+        <div id="mgNumRows" class="mg-rows"></div>
+      </div>
+      <label class="field-mini"><span>✍️ 내 메모</span><textarea class="textarea" id="mgMemoInput" rows="2" placeholder="좌석 · 함께 간 사람 · 기대 포인트"></textarea></label>
+      <div class="mg-modal-actions">
+        <button type="button" class="btn-ghost" id="mgFormCancel">취소</button>
+        <button type="button" class="btn" id="mgFormSave">저장</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div id="ttDetailModal" class="tt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="ttDetailTitle">
@@ -5473,6 +5606,12 @@ let _culQOpen = {};         // 카드 안 인라인 '문구 추가' 입력창이
 let _culQEdit = {};         // 카드 안에서 수정 중인 문구: 감상 id -> quote id
 let _culQDraft = {};        // 인라인 입력창에 치던 값 보관: '감상id' 또는 '감상id:quoteid'
 let _culQDelArm = null;     // 문구 삭제 2단계 확인: '감상id:quoteid'
+// 🎭 뮤지컬 예습 노트 (?v=109) — 감상 안쪽 서브 탭 상태와 카드 펼침/삭제 확인
+let _culSub = 'logs';       // 'logs' 감상 기록 | 'musical' 뮤지컬 예습
+let _mgOpen = {};           // 펼쳐 둔 뮤지컬 카드 id
+let _mgDelArm = null;       // 뮤지컬 삭제 2단계 확인 id
+let _mgEditId = null;       // 편집 중인 뮤지컬 id
+try { const s = sessionStorage.getItem('bbang_cul_sub'); if (s === 'musical' || s === 'logs') _culSub = s; } catch (e) {}
 
 const MOODS = [
   { id: 'good', emoji: '😊', label: '좋음' },
@@ -6379,6 +6518,9 @@ function culInlineBusy() {
   if (_culQDelArm) return true;
   if (Object.keys(_culQOpen).some(k => _culQOpen[k])) return true;
   if (Object.keys(_culQEdit).some(k => _culQEdit[k])) return true;
+  // 뮤지컬 예습 편집 모달을 열어 두었을 때는 정기 동기화가 화면을 다시 그리지 않게 한다 (?v=109)
+  const mgModal = document.getElementById('mgFormModal');
+  if (mgModal && !mgModal.classList.contains('hidden')) return true;
   return false;
 }
 
@@ -6679,6 +6821,9 @@ function renderCulture() {
   renderCulFilterChips();
   renderCulStars();
   renderCulList();
+  // 🎭 뮤지컬 예습 서브탭 상태·목록 (?v=109)
+  applyCulSubUI();
+  renderMgList();
 }
 function openCulForm(entry) {
   const form = document.getElementById('culForm');
@@ -6745,6 +6890,364 @@ function saveCulEntry() {
   saveCulture(list);
   closeCulForm();
   renderCulture();
+}
+
+/* ===================================================================
+   🎭 뮤지컬 예습 노트 (?v=109) — 경량 키 daily:musicalGuides
+   감상 기록(daily:cultureLogs, ~74만 자)과 분리해서 저장한다.
+   =================================================================== */
+function getMusicals() {
+  const v = lsGet('musicalGuides', []);
+  return Array.isArray(v) ? v.filter(x => x && x.id) : [];
+}
+function saveMusicals(list) { lsSet('musicalGuides', list); }
+function mgStr(v) { return (v === null || v === undefined) ? '' : String(v).trim(); }
+function mgNorm(raw) {
+  const g = (raw && typeof raw === 'object') ? raw : {};
+  let era = g.era;
+  if (typeof era === 'string') era = { summary: era, keywords: [] };
+  if (!era || typeof era !== 'object') era = { summary: '', keywords: [] };
+  let kws = era.keywords;
+  if (typeof kws === 'string') kws = kws.split(',');
+  if (!Array.isArray(kws)) kws = [];
+  const arr = x => Array.isArray(x) ? x : [];
+  return {
+    id: mgStr(g.id),
+    title: mgStr(g.title),
+    subtitle: mgStr(g.subtitle),
+    venue: mgStr(g.venue),
+    runPeriod: mgStr(g.runPeriod),
+    runtime: mgStr(g.runtime),
+    watchDate: mgStr(g.watchDate),
+    watchTime: mgStr(g.watchTime),
+    era: { summary: mgStr(era.summary), keywords: kws.map(k => mgStr(k)).filter(Boolean) },
+    synopsis: mgStr(g.synopsis),
+    cast: arr(g.cast).map(c => ({ role: mgStr(c && c.role), actors: mgStr(c && c.actors) })).filter(c => c.role || c.actors),
+    characters: arr(g.characters).map(c => ({
+      name: mgStr(c && c.name), role: mgStr(c && c.role), trait: mgStr(c && c.trait),
+      situation: mgStr(c && c.situation), relation: mgStr(c && c.relation)
+    })).filter(c => c.name || c.role || c.trait || c.situation || c.relation),
+    numbers: arr(g.numbers).map(n => ({ title: mgStr(n && n.title), singer: mgStr(n && n.singer), vibe: mgStr(n && n.vibe) })).filter(n => n.title || n.singer || n.vibe),
+    memo: mgStr(g.memo),
+    updatedAt: Number(g.updatedAt) || 0
+  };
+}
+function mgDdayInfo(watchDate) {
+  if (!watchDate) return null;
+  const diff = dateDiffDays(watchDate, todayStr());
+  if (isNaN(diff)) return null;
+  if (diff > 0) return { text: 'D-' + diff, cls: '' };
+  if (diff === 0) return { text: 'D-DAY', cls: 'today' };
+  return { text: 'D+' + (-diff), cls: 'past' };
+}
+function mgWatchText(m) {
+  if (!m.watchDate) return '';
+  const d = parseDate(m.watchDate);
+  const base = m.watchDate.replace(/-/g, '.') + (isNaN(d.getTime()) ? '' : ` (${DOW_NAMES[d.getDay()]})`);
+  return m.watchTime ? `${base} ${m.watchTime}` : base;
+}
+function mgInfoRow(k, v) {
+  if (!v) return '';
+  return `<span class="mg-info-k">${escapeHtml(k)}</span><span class="mg-info-v">${escapeHtml(v)}</span>`;
+}
+function mgDetailHtml(m) {
+  const parts = [];
+  const infoRows = [
+    mgInfoRow('공연 기간', m.runPeriod),
+    mgInfoRow('장소', m.venue),
+    mgInfoRow('러닝타임', m.runtime),
+    mgInfoRow('관람일', mgWatchText(m)),
+    mgInfoRow('시즌', m.subtitle)
+  ].join('');
+  const castChips = m.cast.length
+    ? `<div class="mg-cast-row">${m.cast.map(c => `<span class="mg-cast-chip"><b>${escapeHtml(c.role)}</b>${escapeHtml(c.actors)}</span>`).join('')}</div>`
+    : '';
+  if (infoRows || castChips) {
+    parts.push(`<div class="mg-sec"><div class="mg-sec-title">📌 기본 정보</div>${infoRows ? `<div class="mg-info-grid">${infoRows}</div>` : ''}${castChips}</div>`);
+  }
+  if (m.synopsis) {
+    parts.push(`<div class="mg-sec"><div class="mg-sec-title">📖 줄거리 · 관전 포인트</div><div class="mg-text">${escapeHtml(m.synopsis)}</div></div>`);
+  }
+  if (m.era.summary || m.era.keywords.length) {
+    parts.push(`<div class="mg-sec"><div class="mg-sec-title">🕰️ 시대적 배경</div>${m.era.summary ? `<div class="mg-text">${escapeHtml(m.era.summary)}</div>` : ''}${m.era.keywords.length ? `<div class="mg-kw-row">${m.era.keywords.map(k => `<span class="mg-kw">#${escapeHtml(k)}</span>`).join('')}</div>` : ''}</div>`);
+  }
+  if (m.characters.length) {
+    parts.push(`<div class="mg-sec"><div class="mg-sec-title">👥 인물 특징 &amp; 상황</div>${m.characters.map(c => `<div class="mg-char">
+      <div class="mg-char-head"><span class="mg-char-name">${escapeHtml(c.name || '이름 없음')}</span>${c.role ? `<span class="mg-char-role">${escapeHtml(c.role)}</span>` : ''}</div>
+      ${c.trait ? `<div class="mg-char-line"><span class="mg-char-k">특징</span><span class="mg-char-v">${escapeHtml(c.trait)}</span></div>` : ''}
+      ${c.situation ? `<div class="mg-char-line"><span class="mg-char-k">상황</span><span class="mg-char-v">${escapeHtml(c.situation)}</span></div>` : ''}
+      ${c.relation ? `<div class="mg-char-line"><span class="mg-char-k">관계</span><span class="mg-char-v">${escapeHtml(c.relation)}</span></div>` : ''}
+    </div>`).join('')}</div>`);
+  }
+  if (m.numbers.length) {
+    parts.push(`<div class="mg-sec"><div class="mg-sec-title">🎵 대표 넘버</div>${m.numbers.map((n, i) => `<div class="mg-num">
+      <div class="mg-num-main"><span class="mg-num-idx">${String(i + 1).padStart(2, '0')}</span><b>${escapeHtml(n.title || '제목 없음')}</b></div>
+      ${n.singer ? `<span class="mg-num-singer">${escapeHtml(n.singer)}</span>` : ''}
+      ${n.vibe ? `<div class="mg-num-vibe">${escapeHtml(n.vibe)}</div>` : ''}
+    </div>`).join('')}</div>`);
+  }
+  if (m.memo) {
+    parts.push(`<div class="mg-sec"><div class="mg-sec-title">✍️ 내 메모</div><div class="mg-text">${escapeHtml(m.memo)}</div></div>`);
+  }
+  parts.push(`<button type="button" class="btn mg-tolog-btn" data-mg-tolog="${escapeHtml(m.id)}">🎬 감상 기록으로 넘기기</button>`);
+  return parts.join('');
+}
+function mgCardHtml(m) {
+  const open = !!_mgOpen[m.id];
+  const arm = _mgDelArm === m.id;
+  const dday = mgDdayInfo(m.watchDate);
+  const meta = [];
+  if (m.venue) meta.push(`<span>📍 ${escapeHtml(m.venue)}</span>`);
+  if (m.watchDate) meta.push(`<span>🗓️ ${escapeHtml(mgWatchText(m))}</span>`);
+  if (m.runtime) meta.push(`<span>⏱ ${escapeHtml(m.runtime)}</span>`);
+  if (m.runPeriod) meta.push(`<span>📅 ${escapeHtml(m.runPeriod)}</span>`);
+  return `<div class="mg-card">
+    <div class="mg-top">
+      <div class="mg-title-wrap">
+        <div class="mg-title">${escapeHtml(m.title || '제목 없음')}</div>
+        ${m.subtitle ? `<div class="mg-sub">${escapeHtml(m.subtitle)}</div>` : ''}
+      </div>
+      ${dday ? `<span class="mg-dday ${dday.cls}">${escapeHtml(dday.text)}</span>` : ''}
+    </div>
+    ${meta.length ? `<div class="mg-meta">${meta.join('')}</div>` : ''}
+    <div class="mg-actions">
+      <button type="button" class="mg-open-btn" data-mg-open="${escapeHtml(m.id)}" aria-expanded="${open ? 'true' : 'false'}">${open ? '▴ 예습 노트 접기' : '▾ 예습 노트 펼치기'}</button>
+      <button type="button" class="mini-act" data-mg-edit="${escapeHtml(m.id)}" aria-label="수정">✏️</button>
+      <button type="button" class="mini-act ${arm ? 'arm' : ''}" data-mg-del="${escapeHtml(m.id)}">${arm ? '삭제?' : '🗑'}</button>
+    </div>
+    ${open ? `<div class="mg-detail">${mgDetailHtml(m)}</div>` : ''}
+  </div>`;
+}
+function renderMgList() {
+  const box = document.getElementById('mgList');
+  if (!box) return;
+  const all = getMusicals().map(mgNorm).sort((a, b) => {
+    const ax = a.watchDate || '9999-12-31', bx = b.watchDate || '9999-12-31';
+    if (ax !== bx) return ax < bx ? -1 : 1;
+    return (b.updatedAt || 0) - (a.updatedAt || 0);
+  });
+  const html = all.length
+    ? all.map(mgCardHtml).join('')
+    : `<div class="rec-empty">아직 뮤지컬 예습 노트가 없어요.<br>공연 보러 가기 전에 <b>+ 새 뮤지컬</b>로 시대 배경·인물·넘버를 정리해 봐요.</div>`;
+  if (box._mgHtml === html) return;
+  box._mgHtml = html;
+  box.innerHTML = html;
+}
+function onMgListClick(e) {
+  const t = e.target && e.target.closest ? e.target : null;
+  if (!t) return;
+  const openBtn = t.closest('[data-mg-open]');
+  if (openBtn) {
+    const id = openBtn.dataset.mgOpen;
+    _mgOpen[id] = !_mgOpen[id];
+    _mgDelArm = null;
+    renderMgList();
+    return;
+  }
+  const editBtn = t.closest('[data-mg-edit]');
+  if (editBtn) {
+    const m = getMusicals().map(mgNorm).find(x => x.id === editBtn.dataset.mgEdit);
+    if (m) openMgForm(m);
+    return;
+  }
+  const delBtn = t.closest('[data-mg-del]');
+  if (delBtn) {
+    const id = delBtn.dataset.mgDel;
+    if (_mgDelArm === id) {
+      _mgDelArm = null;
+      saveMusicals(getMusicals().filter(x => x && x.id !== id));
+      delete _mgOpen[id];
+      renderMgList();
+    } else {
+      _mgDelArm = id;
+      renderMgList();
+      setTimeout(() => { if (_mgDelArm === id) { _mgDelArm = null; renderMgList(); } }, 4000);
+    }
+    return;
+  }
+  const toLog = t.closest('[data-mg-tolog]');
+  if (toLog) { mgToCultureLog(toLog.dataset.mgTolog); return; }
+}
+function mgToCultureLog(id) {
+  const m = getMusicals().map(mgNorm).find(x => x.id === id);
+  setCulSub('logs');
+  openCulForm(null);
+  if (m) {
+    _culCat = 'musical';
+    const ti = document.getElementById('culTitleInput');
+    if (ti && !ti.value.trim()) ti.value = m.title;
+    const di = document.getElementById('culDateInput');
+    if (di && m.watchDate) di.value = m.watchDate;
+    renderCulCatChips();
+  }
+}
+function applyCulSubUI() {
+  const logs = document.getElementById('culPaneLogs');
+  const mus = document.getElementById('culPaneMusical');
+  if (logs) logs.classList.toggle('hidden', _culSub !== 'logs');
+  if (mus) mus.classList.toggle('hidden', _culSub !== 'musical');
+  document.querySelectorAll('#culSubTabs .cul-sub-tab').forEach(b => {
+    const on = b.dataset.culsub === _culSub;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.setAttribute('role', 'tab');
+  });
+}
+function setCulSub(sub) {
+  _culSub = sub === 'musical' ? 'musical' : 'logs';
+  try { sessionStorage.setItem('bbang_cul_sub', _culSub); } catch (e) {}
+  applyCulSubUI();
+  if (_culSub === 'musical') {
+    renderMgList();
+  } else {
+    renderCulCatChips();
+    renderCulFilterChips();
+    renderCulStars();
+    renderCulList();
+  }
+}
+
+/* ---------- 뮤지컬 편집 모달 ---------- */
+function mgCastRowHtml(c) {
+  const v = c || {};
+  return `<div class="mg-row mg-cast-row" data-mgcast>
+    <div class="mg-row-line">
+      <input class="input mg-c-role" value="${escapeHtml(v.role || '')}" placeholder="역할 (예: 벨마 켈리)">
+      <input class="input mg-c-actors" value="${escapeHtml(v.actors || '')}" placeholder="배우들">
+      <button type="button" class="mini-act mg-row-x" data-mgrow-del aria-label="이 캐스팅 줄 삭제">✕</button>
+    </div>
+  </div>`;
+}
+function mgCharRowHtml(c) {
+  const v = c || {};
+  return `<div class="mg-row mg-char-row" data-mgchar>
+    <div class="mg-row-line">
+      <input class="input mg-ch-name" value="${escapeHtml(v.name || '')}" placeholder="인물 이름">
+      <button type="button" class="mini-act mg-row-x" data-mgrow-del aria-label="이 인물 삭제">✕</button>
+    </div>
+    <input class="input mg-ch-role" value="${escapeHtml(v.role || '')}" placeholder="역할 · 한 줄 소개 (예: 보드빌 스타 · 원조 스타 죄수)">
+    <label class="field-mini"><span>성격 · 특징</span><input class="input mg-ch-trait" value="${escapeHtml(v.trait || '')}" placeholder="어떤 사람인지"></label>
+    <label class="field-mini"><span>처한 상황</span><textarea class="textarea mg-ch-sit" rows="2" placeholder="공연 초반 기준으로 어떤 상황인지">${escapeHtml(v.situation || '')}</textarea></label>
+    <label class="field-mini"><span>인물 관계</span><input class="input mg-ch-rel" value="${escapeHtml(v.relation || '')}" placeholder="예: 록시의 라이벌"></label>
+  </div>`;
+}
+function mgNumRowHtml(n) {
+  const v = n || {};
+  return `<div class="mg-row mg-num-row" data-mgnum>
+    <div class="mg-row-line">
+      <input class="input mg-n-title" value="${escapeHtml(v.title || '')}" placeholder="곡명 (예: All That Jazz)">
+      <button type="button" class="mini-act mg-row-x" data-mgrow-del aria-label="이 곡 삭제">✕</button>
+    </div>
+    <div class="mg-row2">
+      <input class="input mg-n-singer" value="${escapeHtml(v.singer || '')}" placeholder="부르는 인물">
+      <input class="input mg-n-vibe" value="${escapeHtml(v.vibe || '')}" placeholder="분위기 · 메모">
+    </div>
+  </div>`;
+}
+function mgRowBox(kind) {
+  return document.getElementById(kind === 'cast' ? 'mgCastRows' : kind === 'char' ? 'mgCharRows' : 'mgNumRows');
+}
+function mgRowHtml(kind, item) {
+  return kind === 'cast' ? mgCastRowHtml(item) : kind === 'char' ? mgCharRowHtml(item) : mgNumRowHtml(item);
+}
+function renderMgEditRows(m) {
+  const castBox = mgRowBox('cast');
+  const charBox = mgRowBox('char');
+  const numBox = mgRowBox('num');
+  if (castBox) castBox.innerHTML = (m.cast.length ? m.cast : [{}]).map(mgCastRowHtml).join('');
+  if (charBox) charBox.innerHTML = (m.characters.length ? m.characters : [{}]).map(mgCharRowHtml).join('');
+  if (numBox) numBox.innerHTML = (m.numbers.length ? m.numbers : [{}]).map(mgNumRowHtml).join('');
+}
+function addMgRow(kind) {
+  const box = mgRowBox(kind);
+  if (!box) return;
+  box.insertAdjacentHTML('beforeend', mgRowHtml(kind, {}));
+  const last = box.lastElementChild;
+  if (last) {
+    const inp = last.querySelector('input');
+    if (inp) { try { inp.focus(); } catch {} }
+    try { last.scrollIntoView({ block: 'nearest' }); } catch {}
+  }
+}
+function openMgForm(entry) {
+  const modal = document.getElementById('mgFormModal');
+  if (!modal) return;
+  const m = entry ? mgNorm(entry) : mgNorm({});
+  _mgEditId = entry ? m.id : null;
+  document.getElementById('mgFormTitle').textContent = entry ? '뮤지컬 예습 노트 수정' : '새 뮤지컬 예습 노트';
+  document.getElementById('mgTitleInput').value = m.title;
+  document.getElementById('mgSubtitleInput').value = m.subtitle;
+  document.getElementById('mgWatchTimeInput').value = m.watchTime;
+  document.getElementById('mgVenueInput').value = m.venue;
+  document.getElementById('mgRunPeriodInput').value = m.runPeriod;
+  document.getElementById('mgRuntimeInput').value = m.runtime;
+  document.getElementById('mgWatchDateInput').value = m.watchDate;
+  document.getElementById('mgSynopsisInput').value = m.synopsis;
+  document.getElementById('mgEraSummaryInput').value = m.era.summary;
+  document.getElementById('mgEraKeywordsInput').value = m.era.keywords.join(', ');
+  document.getElementById('mgMemoInput').value = m.memo;
+  renderMgEditRows(m);
+  modal.classList.remove('hidden');
+  const card = modal.querySelector('.mg-modal-card');
+  if (card) card.scrollTop = 0;
+}
+function closeMgForm() {
+  _mgEditId = null;
+  const modal = document.getElementById('mgFormModal');
+  if (modal) modal.classList.add('hidden');
+}
+function readMgRows() {
+  const q = (r, sel) => { const el = r.querySelector(sel); return el ? mgStr(el.value) : ''; };
+  const cast = Array.from(document.querySelectorAll('#mgCastRows [data-mgcast]')).map(r => ({
+    role: q(r, '.mg-c-role'), actors: q(r, '.mg-c-actors')
+  })).filter(c => c.role || c.actors);
+  const characters = Array.from(document.querySelectorAll('#mgCharRows [data-mgchar]')).map(r => ({
+    name: q(r, '.mg-ch-name'), role: q(r, '.mg-ch-role'), trait: q(r, '.mg-ch-trait'),
+    situation: q(r, '.mg-ch-sit'), relation: q(r, '.mg-ch-rel')
+  })).filter(c => c.name || c.role || c.trait || c.situation || c.relation);
+  const numbers = Array.from(document.querySelectorAll('#mgNumRows [data-mgnum]')).map(r => ({
+    title: q(r, '.mg-n-title'), singer: q(r, '.mg-n-singer'), vibe: q(r, '.mg-n-vibe')
+  })).filter(n => n.title || n.singer || n.vibe);
+  return { cast, characters, numbers };
+}
+function saveMgForm() {
+  const titleEl = document.getElementById('mgTitleInput');
+  const title = mgStr(titleEl.value);
+  if (!title) { flashInput(titleEl); return; }
+  const val = id => { const el = document.getElementById(id); return el ? mgStr(el.value) : ''; };
+  const keywords = val('mgEraKeywordsInput').split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  const rows = readMgRows();
+  const list = getMusicals();
+  const entry = {
+    id: _mgEditId || ('mg_' + Date.now()),
+    title,
+    subtitle: val('mgSubtitleInput'),
+    venue: val('mgVenueInput'),
+    runPeriod: val('mgRunPeriodInput'),
+    runtime: val('mgRuntimeInput'),
+    watchDate: val('mgWatchDateInput'),
+    watchTime: val('mgWatchTimeInput'),
+    era: { summary: val('mgEraSummaryInput'), keywords },
+    synopsis: val('mgSynopsisInput'),
+    cast: rows.cast,
+    characters: rows.characters,
+    numbers: rows.numbers,
+    memo: val('mgMemoInput'),
+    updatedAt: Date.now()
+  };
+  const isNew = !_mgEditId;
+  if (!isNew) {
+    const i = list.findIndex(x => x && x.id === _mgEditId);
+    if (i >= 0) list[i] = Object.assign({}, list[i], entry);
+    else list.push(entry);
+  } else {
+    list.push(entry);
+  }
+  saveMusicals(list);
+  closeMgForm();
+  if (isNew) _mgOpen[entry.id] = true;
+  _mgDelArm = null;
+  renderMgList();
 }
 
 /* ===================================================================
@@ -7996,6 +8499,29 @@ function initRecordsUI() {
     else if (e.key === 'ArrowRight') culLightboxStep(1);
   });
 
+  // 🎭 뮤지컬 예습 노트 (?v=109)
+  document.querySelectorAll('#culSubTabs .cul-sub-tab').forEach(b => {
+    b.addEventListener('click', () => setCulSub(b.dataset.culsub));
+  });
+  document.getElementById('mgList').addEventListener('click', onMgListClick);
+  document.getElementById('mgAddToggle').addEventListener('click', () => openMgForm(null));
+  document.getElementById('mgFormCloseX').addEventListener('click', closeMgForm);
+  document.getElementById('mgFormCancel').addEventListener('click', closeMgForm);
+  document.getElementById('mgFormSave').addEventListener('click', saveMgForm);
+  document.getElementById('mgFormModal').addEventListener('click', e => {
+    if (e.target && e.target.id === 'mgFormModal') closeMgForm();
+  });
+  document.getElementById('mgCastAddBtn').addEventListener('click', () => addMgRow('cast'));
+  document.getElementById('mgCharAddBtn').addEventListener('click', () => addMgRow('char'));
+  document.getElementById('mgNumAddBtn').addEventListener('click', () => addMgRow('num'));
+  document.getElementById('mgForm').addEventListener('click', e => {
+    const x = e.target && e.target.closest ? e.target.closest('[data-mgrow-del]') : null;
+    if (!x) return;
+    const row = x.closest('.mg-row');
+    if (row) row.remove();
+  });
+  applyCulSubUI();
+
   // ⚖️ 체중
   document.getElementById('wtToggle').addEventListener('click', () => {
     const f = document.getElementById('wtForm');
@@ -8127,6 +8653,8 @@ function escCloseTopLayer() {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
   };
+  // 0-0) 뮤지컬 예습 편집 모달 (?v=109)
+  if (shown('mgFormModal')) { closeMgForm(); return true; }
   // 0) 시간표 셀 상세·메모 팝업
   if (shown('ttDetailModal')) { closeTtDetailModal(); return true; }
   // 1) 사진 크게 보기(라이트박스)
