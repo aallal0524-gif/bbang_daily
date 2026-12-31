@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v110 · 2027-01-01 · 🎭 뮤지컬 예습 노트에서 '🎵 대표 넘버' 섹션 제거: 펼친 카드·편집 모달 모두 미노출, 저장 시 기존 numbers 배열은 원형 보존(DB 값 변경 없음) -->
 <!-- v109 · 2027-01-01 · 🎭 감상 서브탭 안에 '뮤지컬 예습 노트' 추가: 경량 키 daily:musicalGuides(시대 배경·인물·대표 넘버·캐스팅·관람일 D-day·내 메모), 카드 펼치기/추가·수정·삭제 모달, '감상 기록으로 넘기기' 연동 -->
 <!-- v108 · 2026-12-31 · 저장 실패 복구 큐(pending 재시도·keepalive·자정 넘김 날짜 자동 전환) -->
 <!-- v107 · 2026-12-29 · 🥗 식단 요약에 탄·단·지 3칸 지표(진행 바·초과/달성 색)·탄·단·지 열량 비율 바 추가, 목표 탄수화물 220g·지방 60g 편집, 월간 일평균 탄·단·지 스트립 추가(DB 값 변경 없음·기존 healthGoal 하위호환) -->
@@ -1667,14 +1668,6 @@
   .mg-char-line { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 2px 6px; font-size: 11.5px; line-height: 1.52; margin-top: 4px; }
   .mg-char-k { color: var(--text-sub); font-weight: 800; font-size: 10.5px; padding-top: 1px; white-space: nowrap; }
   .mg-char-v { overflow-wrap: anywhere; word-break: break-word; }
-  .mg-num { padding: 6px 0; border-top: 1px dashed var(--border); }
-  .mg-num:first-of-type { border-top: none; padding-top: 0; }
-  .mg-num:last-child { padding-bottom: 0; }
-  .mg-num-main { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-  .mg-num-idx { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 800; color: var(--accent-text); flex-shrink: 0; }
-  .mg-num-main b { font-size: 12.5px; font-weight: 800; letter-spacing: -0.2px; overflow-wrap: anywhere; }
-  .mg-num-singer { display: block; font-size: 10.5px; font-weight: 700; color: var(--text-sub); margin-top: 1px; overflow-wrap: anywhere; }
-  .mg-num-vibe { font-size: 11.5px; line-height: 1.5; margin-top: 2px; overflow-wrap: anywhere; word-break: break-word; }
   .mg-tolog-btn { width: 100%; padding: 9px 10px; font-size: 12.5px; font-weight: 800; border-radius: 11px; }
   /* 편집 모달 */
   .mg-modal { position: fixed; inset: 0; z-index: 200; background: rgba(24, 16, 10, 0.45); display: flex; align-items: center; justify-content: center; padding: 12px; }
@@ -2267,7 +2260,7 @@
             <h2 class="card-title">🎭 뮤지컬 예습 노트</h2>
             <button type="button" class="toggle-chip on" id="mgAddToggle">+ 새 뮤지컬</button>
           </div>
-          <div class="mg-hint">🎟 공연 보러 가기 전에 <b>시대 배경 · 인물 특징 &amp; 상황 · 대표 넘버</b>를 한 카드에 정리해 둬요. 카드를 펼쳐서 읽고, 직접 추가·수정·삭제도 할 수 있어요.</div>
+          <div class="mg-hint">🎟 공연 보러 가기 전에 <b>시대 배경 · 인물 특징 &amp; 상황</b>을 한 카드에 정리해 둬요. 카드를 펼쳐서 읽고, 직접 추가·수정·삭제도 할 수 있어요.</div>
           <div id="mgList"></div>
         </div>
       </div>
@@ -2518,10 +2511,6 @@
       <div class="mg-edit-sec">
         <div class="mg-edit-head"><span>👥 인물 특징 &amp; 상황 (공연 중 안 헷갈리게)</span><button type="button" class="mini-act" id="mgCharAddBtn">+ 인물 추가</button></div>
         <div id="mgCharRows" class="mg-rows"></div>
-      </div>
-      <div class="mg-edit-sec">
-        <div class="mg-edit-head"><span>🎵 대표 넘버</span><button type="button" class="mini-act" id="mgNumAddBtn">+ 곡 추가</button></div>
-        <div id="mgNumRows" class="mg-rows"></div>
       </div>
       <label class="field-mini"><span>✍️ 내 메모</span><textarea class="textarea" id="mgMemoInput" rows="2" placeholder="좌석 · 함께 간 사람 · 기대 포인트"></textarea></label>
       <div class="mg-modal-actions">
@@ -6979,13 +6968,7 @@ function mgDetailHtml(m) {
       ${c.relation ? `<div class="mg-char-line"><span class="mg-char-k">관계</span><span class="mg-char-v">${escapeHtml(c.relation)}</span></div>` : ''}
     </div>`).join('')}</div>`);
   }
-  if (m.numbers.length) {
-    parts.push(`<div class="mg-sec"><div class="mg-sec-title">🎵 대표 넘버</div>${m.numbers.map((n, i) => `<div class="mg-num">
-      <div class="mg-num-main"><span class="mg-num-idx">${String(i + 1).padStart(2, '0')}</span><b>${escapeHtml(n.title || '제목 없음')}</b></div>
-      ${n.singer ? `<span class="mg-num-singer">${escapeHtml(n.singer)}</span>` : ''}
-      ${n.vibe ? `<div class="mg-num-vibe">${escapeHtml(n.vibe)}</div>` : ''}
-    </div>`).join('')}</div>`);
-  }
+  // ?v=110 · 대표 넘버 섹션은 표시하지 않는다(기존 numbers 데이터는 저장 시 원형 보존)
   if (m.memo) {
     parts.push(`<div class="mg-sec"><div class="mg-sec-title">✍️ 내 메모</div><div class="mg-text">${escapeHtml(m.memo)}</div></div>`);
   }
@@ -7028,7 +7011,7 @@ function renderMgList() {
   });
   const html = all.length
     ? all.map(mgCardHtml).join('')
-    : `<div class="rec-empty">아직 뮤지컬 예습 노트가 없어요.<br>공연 보러 가기 전에 <b>+ 새 뮤지컬</b>로 시대 배경·인물·넘버를 정리해 봐요.</div>`;
+    : `<div class="rec-empty">아직 뮤지컬 예습 노트가 없어요.<br>공연 보러 가기 전에 <b>+ 새 뮤지컬</b>로 시대 배경·인물을 정리해 봐요.</div>`;
   if (box._mgHtml === html) return;
   box._mgHtml = html;
   box.innerHTML = html;
@@ -7131,32 +7114,17 @@ function mgCharRowHtml(c) {
     <label class="field-mini"><span>인물 관계</span><input class="input mg-ch-rel" value="${escapeHtml(v.relation || '')}" placeholder="예: 록시의 라이벌"></label>
   </div>`;
 }
-function mgNumRowHtml(n) {
-  const v = n || {};
-  return `<div class="mg-row mg-num-row" data-mgnum>
-    <div class="mg-row-line">
-      <input class="input mg-n-title" value="${escapeHtml(v.title || '')}" placeholder="곡명 (예: All That Jazz)">
-      <button type="button" class="mini-act mg-row-x" data-mgrow-del aria-label="이 곡 삭제">✕</button>
-    </div>
-    <div class="mg-row2">
-      <input class="input mg-n-singer" value="${escapeHtml(v.singer || '')}" placeholder="부르는 인물">
-      <input class="input mg-n-vibe" value="${escapeHtml(v.vibe || '')}" placeholder="분위기 · 메모">
-    </div>
-  </div>`;
-}
 function mgRowBox(kind) {
-  return document.getElementById(kind === 'cast' ? 'mgCastRows' : kind === 'char' ? 'mgCharRows' : 'mgNumRows');
+  return document.getElementById(kind === 'cast' ? 'mgCastRows' : 'mgCharRows');
 }
 function mgRowHtml(kind, item) {
-  return kind === 'cast' ? mgCastRowHtml(item) : kind === 'char' ? mgCharRowHtml(item) : mgNumRowHtml(item);
+  return kind === 'cast' ? mgCastRowHtml(item) : mgCharRowHtml(item);
 }
 function renderMgEditRows(m) {
   const castBox = mgRowBox('cast');
   const charBox = mgRowBox('char');
-  const numBox = mgRowBox('num');
   if (castBox) castBox.innerHTML = (m.cast.length ? m.cast : [{}]).map(mgCastRowHtml).join('');
   if (charBox) charBox.innerHTML = (m.characters.length ? m.characters : [{}]).map(mgCharRowHtml).join('');
-  if (numBox) numBox.innerHTML = (m.numbers.length ? m.numbers : [{}]).map(mgNumRowHtml).join('');
 }
 function addMgRow(kind) {
   const box = mgRowBox(kind);
@@ -7205,10 +7173,7 @@ function readMgRows() {
     name: q(r, '.mg-ch-name'), role: q(r, '.mg-ch-role'), trait: q(r, '.mg-ch-trait'),
     situation: q(r, '.mg-ch-sit'), relation: q(r, '.mg-ch-rel')
   })).filter(c => c.name || c.role || c.trait || c.situation || c.relation);
-  const numbers = Array.from(document.querySelectorAll('#mgNumRows [data-mgnum]')).map(r => ({
-    title: q(r, '.mg-n-title'), singer: q(r, '.mg-n-singer'), vibe: q(r, '.mg-n-vibe')
-  })).filter(n => n.title || n.singer || n.vibe);
-  return { cast, characters, numbers };
+  return { cast, characters };
 }
 function saveMgForm() {
   const titleEl = document.getElementById('mgTitleInput');
@@ -7218,6 +7183,9 @@ function saveMgForm() {
   const keywords = val('mgEraKeywordsInput').split(/[,，]/).map(s => s.trim()).filter(Boolean);
   const rows = readMgRows();
   const list = getMusicals();
+  // ?v=110 · 대표 넘버 입력칸은 없앴지만, 기존 노트에 저장돼 있던 numbers 배열은 그대로 보존한다.
+  const prev = _mgEditId ? list.find(x => x && x.id === _mgEditId) : null;
+  const prevNumbers = (prev && Array.isArray(prev.numbers)) ? prev.numbers : [];
   const entry = {
     id: _mgEditId || ('mg_' + Date.now()),
     title,
@@ -7231,7 +7199,7 @@ function saveMgForm() {
     synopsis: val('mgSynopsisInput'),
     cast: rows.cast,
     characters: rows.characters,
-    numbers: rows.numbers,
+    numbers: prevNumbers,
     memo: val('mgMemoInput'),
     updatedAt: Date.now()
   };
@@ -8513,7 +8481,6 @@ function initRecordsUI() {
   });
   document.getElementById('mgCastAddBtn').addEventListener('click', () => addMgRow('cast'));
   document.getElementById('mgCharAddBtn').addEventListener('click', () => addMgRow('char'));
-  document.getElementById('mgNumAddBtn').addEventListener('click', () => addMgRow('num'));
   document.getElementById('mgForm').addEventListener('click', e => {
     const x = e.target && e.target.closest ? e.target.closest('[data-mgrow-del]') : null;
     if (!x) return;
