@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v112 · 2027-01-01 · 📔 일기 사진 1~3장 첨부(자동 압축·별도 키 daily:diaryImg:<id>·크게 보기 라이트박스·개별 삭제) -->
 <!-- v111 · 2027-01-01 · ✅ 오늘 탭에 '오늘의 습관' 카드 추가(기본 6종: 💧 물 2L·💪 운동·📖 책 읽기·✏️ 개인 공부·📔 일기·🧑‍🏫 교안 짜기, ⚙️ 관리에서 추가·수정·삭제·순서 변경) — 오늘 진행률과 분리, %·분모 없이 긍정 누적 카운트('오늘 N개 했어요 🌱') / 📅 월간 보기(습관×날짜 파스텔 도트 달성표·이전/다음 달·칸 눌러 체크) / Notion '지극히 사적인' 일기 14편 daily:diary 이관 -->
 <!-- v110 · 2027-01-01 · 🎭 뮤지컬 예습 노트에서 '🎵 대표 넘버' 섹션 제거: 펼친 카드·편집 모달 모두 미노출, 저장 시 기존 numbers 배열은 원형 보존(DB 값 변경 없음) / 하단 탭 6개 이모지 중복 제거: ☀️ 오늘 · 📅 월간 · 📝 시험 · 🔔 마감 · 📊 시간표/완료율 · 📔 기록 -->
 <!-- v109 · 2027-01-01 · 🎭 감상 서브탭 안에 '뮤지컬 예습 노트' 추가: 경량 키 daily:musicalGuides(시대 배경·인물·대표 넘버·캐스팅·관람일 D-day·내 메모), 카드 펼치기/추가·수정·삭제 모달, '감상 기록으로 넘기기' 연동 -->
@@ -1148,6 +1149,29 @@
   .chip-sel.miss { background: var(--amber-soft); color: var(--amber); border-color: rgba(245, 158, 11, 0.45); border-style: dashed; }
   .diary-body { font-size: 13.5px; white-space: pre-wrap; margin-top: 6px; line-height: 1.6; word-break: break-word; }
   .diary-fold { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* 📷 일기 사진 (?v=112) */
+  .diary-photo-badge { flex: 0 0 auto; font-size: 10.5px; font-weight: 800; color: var(--accent-text); background: var(--accent-soft); border: 1px solid var(--border); border-radius: 999px; padding: 1px 6px; white-space: nowrap; letter-spacing: -0.2px; }
+  .diary-photo-view { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .diary-photo-thumb { padding: 0; border: 1px solid var(--border); background: var(--surface-2); border-radius: 12px; overflow: hidden; aspect-ratio: 1 / 1; width: 100%; display: block; cursor: zoom-in; }
+  .diary-photo-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .diary-photo-wait { grid-column: 1 / -1; font-size: 11px; font-weight: 700; color: var(--text-sub); background: var(--surface-2); border: 1px dashed var(--border); border-radius: 11px; padding: 8px 10px; text-align: center; }
+  .diary-photo-sec { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 9px 10px 8px; }
+  .diary-photo-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .diary-photo-label { font-size: 12px; font-weight: 800; color: var(--text); letter-spacing: -0.2px; }
+  .diary-photo-opt { font-size: 10.5px; font-weight: 700; color: var(--text-sub); }
+  .diary-photo-count { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 800; color: var(--accent-text); background: var(--accent-soft); border: 1px solid var(--border); border-radius: 999px; padding: 0 6px; white-space: nowrap; }
+  .diary-photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .diary-photo-slot { position: relative; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: var(--surface); }
+  .diary-photo-slot img { display: block; width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
+  .diary-photo-x { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.55); background: rgba(20, 16, 12, 0.62); color: #fff; font-size: 11px; line-height: 1; font-family: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .diary-photo-addbtn { aspect-ratio: 1 / 1; border-radius: 12px; border: 1px dashed var(--accent); background: var(--surface); color: var(--accent-text); font-family: inherit; font-size: 11px; font-weight: 800; line-height: 1.3; letter-spacing: -0.2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; cursor: pointer; text-align: center; }
+  .diary-photo-addbtn .plus { font-size: 17px; line-height: 1; }
+  .diary-photo-addbtn .cnt { font-weight: 700; }
+  .diary-photo-addbtn.wide { grid-column: 1 / -1; aspect-ratio: auto; height: 46px; flex-direction: row; gap: 6px; font-size: 12px; }
+  .diary-photo-addbtn.wide .plus { font-size: 15px; }
+  .diary-photo-msg { font-size: 10.5px; font-weight: 700; color: var(--text-sub); margin-top: 5px; line-height: 1.5; }
+  .diary-photo-msg.err { color: var(--rose); }
+  .diary-photo-msg.ok { color: var(--green); }
   .stars { display: flex; gap: 2px; align-items: center; }
   .star-btn { border: none; background: transparent; font-size: 21px; line-height: 1; padding: 0 1px; cursor: pointer; color: #cbd5e1; }
   .star-btn.on { color: #f59e0b; }
@@ -2269,6 +2293,15 @@
           </div>
           <input class="input" id="diaryTagInput" placeholder="태그 (선택) · 예: 수업, 휴식, 가족">
           <textarea class="textarea" id="diaryBodyInput" rows="6" placeholder="오늘 하루를 편하게 적어 보세요."></textarea>
+          <div class="diary-photo-sec" id="diaryPhotoSec">
+            <div class="diary-photo-head">
+              <span class="diary-photo-label">📷 사진 <span class="diary-photo-opt">(선택 · 최대 3장)</span></span>
+              <span class="diary-photo-count" id="diaryPhotoCount">0/3</span>
+            </div>
+            <div class="diary-photo-grid" id="diaryPhotoGrid"></div>
+            <input type="file" id="diaryPhotoInput" accept="image/*" multiple style="display:none;">
+            <div class="diary-photo-msg hidden" id="diaryPhotoMsg"></div>
+          </div>
           <div style="display:flex; gap:6px; justify-content:flex-end;">
             <button class="btn-ghost" type="button" id="diaryCancelBtn">취소</button>
             <button class="btn" type="button" id="diarySaveBtn">저장</button>
@@ -2901,6 +2934,7 @@ function _isRecentDailyWrite(localKey) {
 // 아직 서버에 못 올린 키를 pending에 남겨 두고 → 동기화가 덮어쓰지 않게 하고 → 실패하면 다시 올린다.
 const SB_PENDING_SET = '__sbPendingSet_daily';
 const SB_PENDING_DEL = '__sbPendingDel_daily';
+const _sbMemPendingRaw = new Map(); // localStorage 저장이 실패(용량 초과)한 값의 임시 보관 — 서버로 올라가면 비운다 (?v=112)
 let _flushRunning = false;
 let _flushTimer = null;
 let _flushRetryDelay = 2000;
@@ -2942,7 +2976,7 @@ async function flushPendingWrites() {
       const dels = sbGetPending(SB_PENDING_DEL);
       for (const lk of Object.keys(dels)) {
         if (!dels[lk]) continue;
-        if (localStorage.getItem(DAILY_PREFIX + lk) !== null) { // 이미 다시 저장된 키면 삭제는 취소
+        if (localStorage.getItem(DAILY_PREFIX + lk) !== null || _sbMemPendingRaw.has(lk)) { // 이미 다시 저장된 키면 삭제는 취소
           const cur = sbGetPending(SB_PENDING_DEL); delete cur[lk]; sbSavePending(SB_PENDING_DEL, cur); continue;
         }
         const ok = await sbDeleteKey(lk);
@@ -2952,13 +2986,17 @@ async function flushPendingWrites() {
       const sets = sbGetPending(SB_PENDING_SET);
       for (const lk of Object.keys(sets)) {
         if (!sets[lk]) continue;
-        const raw = localStorage.getItem(DAILY_PREFIX + lk);
+        const lsRaw = localStorage.getItem(DAILY_PREFIX + lk);
+        const memRaw = _sbMemPendingRaw.get(lk) || null;
+        const raw = lsRaw !== null ? lsRaw : memRaw; // 용량 초과로 로컬에 못 넣은 값은 메모리 사본으로 올린다
         if (raw === null) { const cur = sbGetPending(SB_PENDING_SET); delete cur[lk]; sbSavePending(SB_PENDING_SET, cur); continue; }
         const ok = await sbUpsertRaw(lk, raw);
         if (ok) {
           const cur = sbGetPending(SB_PENDING_SET);
           // 올리는 동안 값이 또 바뀌었으면 pending을 남겨 두고 다음 차례에 최신값을 올린다
-          if (cur[lk] && localStorage.getItem(DAILY_PREFIX + lk) === raw) { delete cur[lk]; sbSavePending(SB_PENDING_SET, cur); }
+          const nowRaw = localStorage.getItem(DAILY_PREFIX + lk);
+          const sameNow = nowRaw !== null ? (nowRaw === raw) : (memRaw === raw && _sbMemPendingRaw.get(lk) === raw);
+          if (cur[lk] && sameNow) { delete cur[lk]; if (nowRaw === null) _sbMemPendingRaw.delete(lk); sbSavePending(SB_PENDING_SET, cur); }
         } else failed = true;
       }
     }
@@ -3087,7 +3125,7 @@ async function syncFromCloud(skipRender, opts = {}) {
     const heavy = sbGetHeavyKeys();
     const revMap = sbGetRevMap();
     const heavyList = [...heavy].filter(k => k.startsWith(DAILY_PREFIX)).slice(0, SB_HEAVY_EXCLUDE_MAX);
-    const lightQuery = `select=k,v&limit=5000&${sbDailyOrFilter(true)}` + (forceFull || !heavyList.length ? '' : `&k=not.${sbDailyInList(heavyList)}`);
+    const lightQuery = `select=k,v&limit=5000&${sbDailyOrFilter(true)}&k=not.like.daily:diaryImg:*` + (forceFull || !heavyList.length ? '' : `&k=not.${sbDailyInList(heavyList)}`); // 일기 사진(daily:diaryImg:*)은 자동 동기화에서 빼고 일기 탭을 열 때만 지연으로 받는다 (?v=112)
     const rows = await sbFetchRows(lightQuery);
     if (!rows) throw new Error('sync fail');
     const keyRows = await sbFetchRows(`select=k&limit=5000&k=like.${encodeURIComponent('daily:%')}`);
@@ -3162,11 +3200,13 @@ async function syncFromCloud(skipRender, opts = {}) {
       const need = new Map();
       revChanged.forEach((rev, fullKey) => {
         if (gotDaily.has(fullKey)) { revMap[fullKey] = rev; return; }
+        if (fullKey.startsWith(DIARY_IMG_PREFIX_FULL)) return; // 일기 사진은 일기 탭을 열 때 지연으로 받는다 (?v=112)
         const lk = fullKey.slice(DAILY_PREFIX.length);
         if (!_isRecentDailyWrite(lk) && !sbPendingHas(lk)) need.set(fullKey, rev);
       });
       if (dailyKeySet) {
         dailyKeySet.forEach(fullKey => {
+          if (fullKey.startsWith(DIARY_IMG_PREFIX_FULL)) return; // 일기 사진은 지연 로드 (?v=112)
           if (heavy.has(fullKey) && !need.has(fullKey) && localStorage.getItem(fullKey) === null && !sbPendingHas(fullKey.slice(DAILY_PREFIX.length))) need.set(fullKey, String(revMap[fullKey] || ''));
         });
       }
@@ -6270,6 +6310,245 @@ function getDiary() {
 }
 function saveDiary(list) { lsSet('diary', list); }
 
+/* ---------- 📷 일기 사진 1~3장 (?v=112) ----------
+   일기 본문(daily:diary)과 분리한 별도 키 daily:diaryImg:<diaryId>에 data URL 배열로 저장한다.
+   일기 레코드에는 사진이 있을 때만 photoCount(1~3)만 작게 남긴다(사진 없는 기존 일기는 무변경).
+   서버가 원본이고 localStorage는 캐시 — 용량이 꽉 차 못 넣어도 메모리 사본으로 서버에 올린다. */
+const DIARY_IMG_MAX = 3;
+const DIARY_IMG_MAX_SIDE = 1200;        // 긴 변 최대 1200px
+const DIARY_IMG_QUALITY = 0.78;         // image/jpeg 품질
+const DIARY_IMG_MAX_LEN = 200000;       // data URL 길이 상한(약 150KB)
+const DIARY_IMG_MAX_FILE = 25 * 1024 * 1024;
+const DIARY_IMG_PREFIX_LK = 'diaryImg:';                     // localStorage 키: daily:diaryImg:<id>
+const DIARY_IMG_PREFIX_FULL = DAILY_PREFIX + DIARY_IMG_PREFIX_LK; // 서버 키
+const _diaryImgMem = new Map();          // id -> [dataUrl] (이번 세션 캐시)
+const _diaryImgSyncedAt = new Map();     // id -> 마지막 서버 확인 시각(쿨다운)
+const _diaryImgEmptyAt = new Map();      // id -> 서버에 사진이 없던 걸 확인한 시각
+
+let _diaryFormPhotos = [];               // 일기 폼에 올라온 사진 data URL 목록
+let _diaryPhotoBusy = false;             // 사진 압축 중
+let _diaryPhotoKnown = true;             // 수정 시 기존 사진을 알고 있는지(불러오기 실패 보호)
+
+function diaryImgNorm(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.filter(s => typeof s === 'string' && /^data:image\//i.test(s)).slice(0, DIARY_IMG_MAX);
+}
+function diaryImgLocalRaw(id) {
+  try { return localStorage.getItem(DAILY_PREFIX + DIARY_IMG_PREFIX_LK + id); } catch (e) { return null; }
+}
+function getDiaryImgs(id) {
+  if (!id) return [];
+  if (_diaryImgMem.has(id)) return _diaryImgMem.get(id);
+  const raw = diaryImgLocalRaw(id);
+  if (!raw) return [];
+  let arr = [];
+  try { arr = diaryImgNorm(JSON.parse(raw)); } catch (e) {}
+  if (arr.length) _diaryImgMem.set(id, arr);
+  return arr;
+}
+function diaryImgMarkHeavy(fullKey, raw) {
+  try {
+    const heavy = sbGetHeavyKeys();
+    const was = heavy.has(fullKey);
+    if (raw.length >= SB_HEAVY_CHARS) heavy.add(fullKey); else heavy.delete(fullKey);
+    if (heavy.has(fullKey) !== was) sbSaveHeavyKeys(heavy);
+  } catch (e) {}
+}
+/* 사진 저장: daily:diaryImg:<id> 를 upsert(빈 배열이면 삭제) */
+function saveDiaryImgs(id, arr) {
+  if (!id) return;
+  const list = diaryImgNorm(arr);
+  const key = DIARY_IMG_PREFIX_LK + id;
+  if (!list.length) { deleteDiaryImgs(id); return; }
+  _diaryImgMem.set(id, list);
+  _diaryImgEmptyAt.delete(id);
+  const raw = JSON.stringify(list);
+  let stored = false;
+  try { localStorage.setItem(DAILY_PREFIX + key, raw); stored = true; } catch (e) { stored = false; }
+  if (stored) _sbMemPendingRaw.delete(key); else _sbMemPendingRaw.set(key, raw); // 용량 초과면 메모리 사본으로 바로 올린다
+  _localWriteAt.set(key, Date.now());
+  sbMarkPending('set', key);
+  sbScheduleFlush(0);
+  sbTouchHeavyRev(key, raw);
+  diaryImgMarkHeavy(DIARY_IMG_PREFIX_FULL + id, raw);
+}
+/* 사진 키 삭제: 로컬·세션 캐시를 지우고 서버에서도 지운다 */
+function deleteDiaryImgs(id) {
+  if (!id) return;
+  _diaryImgMem.delete(id);
+  _diaryImgEmptyAt.delete(id);
+  const key = DIARY_IMG_PREFIX_LK + id;
+  try { localStorage.removeItem(DAILY_PREFIX + key); } catch (e) {}
+  _sbMemPendingRaw.delete(key);
+  lsDel(key);
+}
+/* 여러 일기의 사진을 서버에서 한 번에 받아온다(쿨다운). 서버가 원본. */
+async function diaryImgFetch(ids, cooldownMs = 45000) {
+  const uniq = [];
+  (ids || []).forEach(id => { if (id && !uniq.includes(id)) uniq.push(id); });
+  const now = Date.now();
+  const list = uniq.filter(id => now - (_diaryImgSyncedAt.get(id) || 0) >= cooldownMs);
+  if (!list.length) return { attempted: 0, changed: false, ok: false };
+  list.forEach(id => _diaryImgSyncedAt.set(id, now));
+  const keys = list.slice(0, 20).map(id => DIARY_IMG_PREFIX_FULL + id);
+  let changed = false;
+  try {
+    const rows = await sbFetchRows(`select=k,v&k=${sbDailyInList(keys)}`);
+    if (!rows) return { attempted: list.length, changed: false, ok: false };
+    const seen = new Set();
+    for (const r of rows) {
+      if (!r || typeof r.k !== 'string' || !r.k.startsWith(DIARY_IMG_PREFIX_FULL)) continue;
+      const id = r.k.slice(DIARY_IMG_PREFIX_FULL.length);
+      if (!list.includes(id)) continue;
+      seen.add(id);
+      const lk = DIARY_IMG_PREFIX_LK + id;
+      if (_isRecentDailyWrite(lk) || sbPendingHas(lk)) continue; // 방금 이 기기에서 저장한 값이 우선
+      const raw = (typeof r.v === 'string') ? r.v : JSON.stringify(r.v);
+      let parsed = null; try { parsed = JSON.parse(raw); } catch (e) {}
+      const arr = diaryImgNorm(parsed);
+      const prev = getDiaryImgs(id);
+      if (JSON.stringify(prev) !== JSON.stringify(arr)) changed = true;
+      if (arr.length) {
+        _diaryImgMem.set(id, arr);
+        _diaryImgEmptyAt.delete(id);
+        try { localStorage.setItem(DAILY_PREFIX + lk, raw); } catch (e) {}
+        diaryImgMarkHeavy(r.k, raw);
+      } else {
+        _diaryImgMem.delete(id);
+        try { localStorage.removeItem(DAILY_PREFIX + lk); } catch (e) {}
+        _diaryImgEmptyAt.set(id, Date.now());
+      }
+    }
+    list.forEach(id => {
+      if (seen.has(id)) return;
+      const lk = DIARY_IMG_PREFIX_LK + id;
+      if (_isRecentDailyWrite(lk) || sbPendingHas(lk)) return;
+      if (getDiaryImgs(id).length) changed = true;
+      _diaryImgMem.delete(id);
+      try { localStorage.removeItem(DAILY_PREFIX + lk); } catch (e) {}
+      _diaryImgEmptyAt.set(id, Date.now());
+    });
+    return { attempted: list.length, changed: changed, ok: true };
+  } catch (e) {
+    return { attempted: list.length, changed: false, ok: false };
+  }
+}
+function diaryPaneVisible() {
+  const v = document.getElementById('viewRecords');
+  const p = document.getElementById('recPaneDiary');
+  return !!v && !!p && !v.classList.contains('hidden') && !p.classList.contains('hidden');
+}
+/* 일기 탭에 들어올 때 사진이 있는 일기들의 최신 사진을 서버에서 확인 */
+function diaryRefreshForTab() {
+  const ids = getDiary().filter(d => (Number(d.photoCount) || 0) > 0).map(d => d.id);
+  if (!ids.length) return;
+  diaryImgFetch(ids, 45000).then(r => { if (r.changed && diaryPaneVisible()) renderDiary(); });
+}
+/* 사진 파일 → 긴 변 1200px·JPEG 품질 0.78, 150KB 내외가 되도록 줄여 data URL로 */
+function diaryImgToJpeg(img) {
+  const w0 = img.naturalWidth || img.width || 0;
+  const h0 = img.naturalHeight || img.height || 0;
+  if (!w0 || !h0) return '';
+  let scale = Math.min(1, DIARY_IMG_MAX_SIDE / Math.max(w0, h0));
+  let out = '';
+  for (let i = 0; i < 6; i++) {
+    const cw = Math.max(1, Math.round(w0 * scale));
+    const ch = Math.max(1, Math.round(h0 * scale));
+    const cv = document.createElement('canvas');
+    cv.width = cw;
+    cv.height = ch;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return '';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, cw, ch);
+    try {
+      ctx.drawImage(img, 0, 0, cw, ch);
+      out = cv.toDataURL('image/jpeg', DIARY_IMG_QUALITY);
+    } catch (e) { return ''; }
+    if (out.length <= DIARY_IMG_MAX_LEN) return out;
+    scale *= 0.8;
+  }
+  return out.length <= DIARY_IMG_MAX_LEN * 1.6 ? out : '';
+}
+function diaryPhotoMsgSet(msg, kind) {
+  const el = document.getElementById('diaryPhotoMsg');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.className = 'diary-photo-msg' + (msg ? ' ' + (kind || '') : ' hidden');
+}
+function renderDiaryPhotoForm() {
+  const grid = document.getElementById('diaryPhotoGrid');
+  const cntEl = document.getElementById('diaryPhotoCount');
+  if (cntEl) cntEl.textContent = `${_diaryFormPhotos.length}/${DIARY_IMG_MAX}`;
+  if (!grid) return;
+  if (_diaryPhotoBusy) {
+    grid.innerHTML = `<div class="diary-photo-wait">📷 사진을 준비하는 중…</div>`;
+    return;
+  }
+  const n = _diaryFormPhotos.length;
+  let html = _diaryFormPhotos.map((src, i) => `<div class="diary-photo-slot">
+      <img src="${escapeHtml(src)}" alt="일기 사진 ${i + 1}" data-diary-form-prev="${i}">
+      <button type="button" class="diary-photo-x" data-diary-form-del="${i}" aria-label="사진 ${i + 1} 삭제">✕</button>
+    </div>`).join('');
+  if (n < DIARY_IMG_MAX) {
+    html += `<button type="button" class="diary-photo-addbtn${n === 0 ? ' wide' : ''}" id="diaryPhotoAddBtn"><span class="plus">＋</span><span>사진 추가</span><span class="cnt">(${n}/${DIARY_IMG_MAX})</span></button>`;
+  }
+  if (!_diaryPhotoKnown && n === 0) {
+    html = `<div class="diary-photo-wait">📷 기존 사진을 아직 불러오지 못했어요.</div>` + html;
+  }
+  grid.innerHTML = html;
+  grid.querySelectorAll('[data-diary-form-del]').forEach(b => b.addEventListener('click', () => {
+    const i = Number(b.dataset.diaryFormDel);
+    if (i >= 0 && i < _diaryFormPhotos.length) _diaryFormPhotos.splice(i, 1);
+    _diaryPhotoKnown = true;
+    diaryPhotoMsgSet('');
+    renderDiaryPhotoForm();
+  }));
+  grid.querySelectorAll('[data-diary-form-prev]').forEach(img => img.addEventListener('click', () => {
+    const i = Number(img.dataset.diaryFormPrev) || 0;
+    openCulLightbox(_diaryFormPhotos.map(s => ({ src: s, title: '' })), i);
+  }));
+  const addBtn = document.getElementById('diaryPhotoAddBtn');
+  if (addBtn) addBtn.addEventListener('click', diaryOpenPhotoPicker);
+}
+function diaryOpenPhotoPicker() {
+  const inp = document.getElementById('diaryPhotoInput');
+  if (inp) { try { inp.value = ''; inp.click(); } catch (e) {} }
+}
+function diaryAddPhotoFiles(files) {
+  const all = Array.from(files || []);
+  const imgs = all.filter(f => f && /^image\//.test(f.type || ''));
+  if (!imgs.length) { if (all.length) diaryPhotoMsgSet('사진 파일만 넣을 수 있어요.', 'err'); return; }
+  if (_diaryPhotoBusy) { diaryPhotoMsgSet('앞의 사진을 정리하고 있어요. 잠깐 뒤 다시 골라 주세요.', 'err'); return; }
+  const room = DIARY_IMG_MAX - _diaryFormPhotos.length;
+  if (room <= 0) { diaryPhotoMsgSet(`사진은 최대 ${DIARY_IMG_MAX}장까지 넣을 수 있어요.`, 'err'); return; }
+  if (imgs.some(f => f.size > DIARY_IMG_MAX_FILE)) { diaryPhotoMsgSet('25MB가 넘는 사진은 넣을 수 없어요.', 'err'); return; }
+  const take = imgs.slice(0, room);
+  const over = imgs.length - take.length;
+  _diaryPhotoBusy = true;
+  diaryPhotoMsgSet('사진을 줄이는 중…');
+  renderDiaryPhotoForm();
+  let idx = 0, added = 0;
+  const next = () => {
+    if (idx >= take.length) {
+      _diaryPhotoBusy = false;
+      if (added > 0) _diaryPhotoKnown = true;
+      renderDiaryPhotoForm();
+      if (over > 0) diaryPhotoMsgSet(`사진은 최대 ${DIARY_IMG_MAX}장까지라 ${over}장은 넣지 못했어요.`, 'err');
+      else if (added < take.length) diaryPhotoMsgSet(`${take.length - added}장은 사진을 읽지 못했어요.`, 'err');
+      else diaryPhotoMsgSet(`${added}장을 넣었어요.`, 'ok');
+      return;
+    }
+    const f = take[idx++];
+    culLoadImageFile(f, img => {
+      const data = img ? diaryImgToJpeg(img) : '';
+      if (data && _diaryFormPhotos.length < DIARY_IMG_MAX) { _diaryFormPhotos.push(data); added++; }
+      next();
+    });
+  };
+  next();
+}
+
 function renderDiaryMoodChips() {
   const el = document.getElementById('diaryMoodChips');
   if (!el) return;
@@ -6307,24 +6586,42 @@ function renderDiary() {
     box.innerHTML = `<div class="rec-empty">아직 쓴 일기가 없어요.<br>오늘 있었던 일을 한 줄이라도 남겨 보세요.</div>`;
     return;
   }
+  const needIds = [];
   box.innerHTML = sorted.map(d => {
     const mood = MOODS.find(m => m.id === d.mood);
     const open = !!_diaryOpen[d.id];
     const body = d.body || '';
     const arm = _diaryDelArm === d.id;
+    const cntMeta = Math.max(0, Math.min(DIARY_IMG_MAX, Number(d.photoCount) || 0));
+    const imgs = cntMeta > 0 ? getDiaryImgs(d.id) : [];
+    const cnt = imgs.length || cntMeta;
+    let photoHtml = '';
+    if (open && cnt > 0) {
+      if (imgs.length) {
+        photoHtml = `<div class="diary-photo-view">` + imgs.map((src, i) =>
+          `<button type="button" class="diary-photo-thumb" data-diary-photo="${i}" data-diary-id="${escapeHtml(d.id)}" aria-label="일기 사진 ${i + 1} 크게 보기"><img src="${escapeHtml(src)}" alt="일기 사진 ${i + 1}"></button>`
+        ).join('') + `</div>`;
+      } else {
+        const tried = Date.now() - (_diaryImgEmptyAt.get(d.id) || 0) < 30000;
+        photoHtml = `<div class="diary-photo-wait">${tried ? '📷 사진을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.' : '📷 사진 불러오는 중…'}</div>`;
+        needIds.push(d.id);
+      }
+    }
     return `<div class="rec-item">
       <div class="rec-item-top" data-diary-toggle="${d.id}" style="cursor:pointer;">
         <span class="rec-item-date">${dateLabel(d.date)}</span>
         ${mood ? `<span class="badge badge-info">${mood.emoji} ${mood.label}</span>` : ''}
         <span style="font-weight:800; font-size:13px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(d.title || '제목 없음')}</span>
+        ${cnt > 0 ? `<span class="diary-photo-badge" aria-label="사진 ${cnt}장">📷 ${cnt}</span>` : ''}
         <span style="display:flex; gap:4px;">
           <button type="button" class="mini-act" data-diary-edit="${d.id}">✏️</button>
           <button type="button" class="mini-act ${arm ? 'arm' : ''}" data-diary-del="${d.id}">${arm ? '삭제?' : '🗑'}</button>
         </span>
       </div>
       ${body ? `<div class="diary-body ${open ? '' : 'diary-fold'}">${escapeHtml(body)}</div>` : ''}
+      ${photoHtml}
       ${d.tag ? `<div class="rec-item-sub">#${escapeHtml(d.tag)}</div>` : ''}
-      ${(!open && body.length > 70) ? `<button type="button" class="mini-act" data-diary-toggle="${d.id}" style="margin-top:6px;">더 보기</button>` : ''}
+      ${(!open && (body.length > 70 || cnt > 0)) ? `<button type="button" class="mini-act" data-diary-toggle="${d.id}" style="margin-top:6px;">더 보기</button>` : ''}
     </div>`;
   }).join('');
   box.querySelectorAll('[data-diary-toggle]').forEach(el => el.addEventListener('click', e => {
@@ -6343,7 +6640,9 @@ function renderDiary() {
     const id = b.dataset.diaryDel;
     if (_diaryDelArm === id) {
       _diaryDelArm = null;
+      const delEntry = getDiary().find(d => d.id === id);
       saveDiary(getDiary().filter(d => d.id !== id));
+      if (delEntry && ((Number(delEntry.photoCount) || 0) > 0 || diaryImgLocalRaw(id) !== null || _diaryImgMem.has(id))) deleteDiaryImgs(id);
       delete _diaryOpen[id];
       renderDiary();
     } else {
@@ -6352,6 +6651,20 @@ function renderDiary() {
       setTimeout(() => { if (_diaryDelArm === id) { _diaryDelArm = null; renderDiary(); } }, 4000);
     }
   }));
+  box.querySelectorAll('[data-diary-photo]').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation();
+    const id = b.dataset.diaryId;
+    const imgs = getDiaryImgs(id);
+    if (!imgs.length) return;
+    const entry = getDiary().find(x => x.id === id);
+    const title = entry && entry.title ? entry.title : '';
+    openCulLightbox(imgs.map(s => ({ src: s, title: title })), Number(b.dataset.diaryPhoto) || 0);
+  }));
+  if (needIds.length) {
+    diaryImgFetch(needIds, 30000).then(r => {
+      if (r.attempted > 0 && diaryPaneVisible()) renderDiary();
+    });
+  }
 }
 
 function openDiaryForm(entry) {
@@ -6368,14 +6681,53 @@ function openDiaryForm(entry) {
   document.getElementById('diaryBodyInput').value = entry ? (entry.body || '') : '';
   _diaryMood = entry ? (entry.mood || '') : '';
   renderDiaryMoodChips();
+  // 📷 사진 (?v=112)
+  const cached = entry ? getDiaryImgs(entry.id) : [];
+  _diaryFormPhotos = cached.slice(0, DIARY_IMG_MAX);
+  _diaryPhotoBusy = false;
+  const metaCnt = entry ? Math.max(0, Number(entry.photoCount) || 0) : 0;
+  _diaryPhotoKnown = !entry || metaCnt === 0 || cached.length > 0;
+  diaryPhotoMsgSet('');
+  renderDiaryPhotoForm();
+  if (entry && !_diaryPhotoKnown) {
+    const id = entry.id;
+    _diaryPhotoBusy = true;
+    diaryPhotoMsgSet('사진을 불러오는 중…');
+    renderDiaryPhotoForm();
+    diaryImgFetch([id], 0).then(r => {
+      if (_diaryEditId !== id) return;
+      const imgs = getDiaryImgs(id);
+      _diaryPhotoBusy = false;
+      if (imgs.length) { _diaryFormPhotos = imgs.slice(0, DIARY_IMG_MAX); _diaryPhotoKnown = true; diaryPhotoMsgSet(''); }
+      else if (r.ok) { _diaryPhotoKnown = true; diaryPhotoMsgSet('저장된 사진을 찾지 못했어요.', 'err'); }
+      else { diaryPhotoMsgSet('사진을 불러오지 못했어요. 저장해도 기존 사진은 그대로 둘게요.', 'err'); }
+      renderDiaryPhotoForm();
+    });
+  }
   form.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 function closeDiaryForm() {
   _diaryEditId = null;
+  _diaryFormPhotos = [];
+  _diaryPhotoBusy = false;
+  _diaryPhotoKnown = true;
+  diaryPhotoMsgSet('');
+  const inp = document.getElementById('diaryPhotoInput');
+  if (inp) { try { inp.value = ''; } catch (e) {} }
   const f = document.getElementById('diaryForm');
   if (f) f.classList.add('hidden');
   const tg = document.getElementById('diaryWriteToggle');
   if (tg) tg.classList.remove('on');
+}
+function diarySyncEntryPhotos(oldEntry, photos) {
+  const id = oldEntry.id;
+  if (photos.length) {
+    const prev = getDiaryImgs(id);
+    const same = prev.length === photos.length && prev.every((s, i) => s === photos[i]);
+    if (!same) saveDiaryImgs(id, photos);
+  } else if ((Number(oldEntry.photoCount) || 0) > 0 || diaryImgLocalRaw(id) !== null || _diaryImgMem.has(id)) {
+    deleteDiaryImgs(id);
+  }
 }
 function saveDiaryEntry() {
   const date = document.getElementById('diaryDateInput').value || todayStr();
@@ -6383,14 +6735,26 @@ function saveDiaryEntry() {
   const tag = document.getElementById('diaryTagInput').value.trim();
   const body = document.getElementById('diaryBodyInput').value.trim();
   if (!title && !body) { flashInput(document.getElementById('diaryBodyInput')); return; }
+  const photos = diaryImgNorm(_diaryFormPhotos);
+  const photoCount = photos.length;
+  const syncPhotos = _diaryPhotoKnown || photoCount > 0; // 기존 사진을 못 불러온 채 저장하면 사진은 건드리지 않는다
   const list = getDiary();
   if (_diaryEditId) {
     const i = list.findIndex(d => d.id === _diaryEditId);
-    if (i >= 0) list[i] = Object.assign({}, list[i], { date, title, tag, body, mood: _diaryMood, updated: Date.now() });
-    _diaryOpen[_diaryEditId] = true;
+    if (i >= 0) {
+      const old = list[i];
+      const next = Object.assign({}, old, { date, title, tag, body, mood: _diaryMood, updated: Date.now() });
+      if (syncPhotos) { if (photoCount > 0) next.photoCount = photoCount; else delete next.photoCount; }
+      list[i] = next;
+      if (syncPhotos) diarySyncEntryPhotos(old, photos);
+      _diaryOpen[_diaryEditId] = true;
+    }
   } else {
     const id = 'dy_' + Date.now();
-    list.push({ id, date, title, tag, body, mood: _diaryMood, created: Date.now(), updated: Date.now() });
+    const rec = { id, date, title, tag, body, mood: _diaryMood, created: Date.now(), updated: Date.now() };
+    if (photoCount > 0) rec.photoCount = photoCount;
+    list.push(rec);
+    if (photoCount > 0) saveDiaryImgs(id, photos);
     _diaryOpen[id] = false;
   }
   saveDiary(list);
@@ -8427,6 +8791,7 @@ function setRecordsSub(sub) {
   if (sub === 'culture') {
     sbRefreshHeavyKey('daily:cultureLogs', 60000).then(n => { if (n && recordsSub === 'culture') renderCulture(); });
   }
+  if (sub === 'diary') diaryRefreshForTab(); // ?v=112: 일기 사진은 탭을 열 때 서버에서 지연으로 받는다
 }
 function renderRecords() {
   if (!document.getElementById('viewRecords')) return;
@@ -8535,6 +8900,11 @@ function initRecordsUI() {
   });
   document.getElementById('diaryCancelBtn').addEventListener('click', closeDiaryForm);
   document.getElementById('diarySaveBtn').addEventListener('click', saveDiaryEntry);
+  document.getElementById('diaryPhotoInput').addEventListener('change', e => {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = '';
+    diaryAddPhotoFiles(files);
+  });
 
   // 감상
   document.getElementById('culAddToggle').addEventListener('click', () => {
